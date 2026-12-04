@@ -4,7 +4,7 @@ import { POSITIONS, positionLabel, usePlayers } from '../usePlayers'
 export default function PlayersPanel({ uid, onBack }) {
   const { players, loading, busy, message, addPlayer, removePlayer } = usePlayers(uid)
   const [name, setName] = useState('')
-  const [position, setPosition] = useState('ST')
+  const [position, setPosition] = useState('FW')
 
   async function add(event) {
     event.preventDefault()
