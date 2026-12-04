@@ -51,8 +51,8 @@ export function usePlayers(uid) {
 
   function addPlayer(input) {
     const name = input.name.trim()
-    if (!name || name.length > 20) {
-      setMessage('선수 이름은 공백을 제외해 1~20자로 입력하세요.')
+    if (!name || name.length > 10) {
+      setMessage('선수 이름은 공백 제외 1~10자로 입력')
       return Promise.resolve(false)
     }
     if (!POSITIONS.some(item => item.id === input.position)) {
