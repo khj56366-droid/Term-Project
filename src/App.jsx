@@ -4,7 +4,7 @@ import { auth, setupError } from './firebase'
 import { errorMessage } from './errors'
 import { useAuth } from './useAuth'
 import AuthPanel from './components/AuthPanel.jsx'
-import TodoPanel from './components/TodoPanel.jsx'
+import HomePanel from './components/HomePanel.jsx'
 
 export default function App() {
   const { user, ready, message } = useAuth()
@@ -23,12 +23,12 @@ export default function App() {
   return (
     <main className="shell">
       <header className="masthead">
-        <span>WEEK 07 · MINI TODO</span><span>React + Firebase</span>
+        <span>⚽ FOOTBALL LOG</span><span>React + Firebase</span>
       </header>
       <section className="intro">
-        <p className="eyebrow">나에게 집중하는 작은 기록</p>
-        <h1>나의 작은 할 일</h1>
-        <p>오늘 할 일을 저장하고, 끝낸 일에 표시해 보세요.</p>
+        <p className="eyebrow">기록 남기기</p>
+        <h1>축구 기록장</h1>
+        <p>경기 결과와 선수의 스텟을 기록하고, 시즌 목표를 확인해 보세요.</p>
       </section>
       {setupError ? (
         <section className="panel">
@@ -45,13 +45,13 @@ export default function App() {
             <button className="quiet" disabled={leaving} onClick={logout}>로그아웃</button>
           </div>}
           {(message || sessionError) && <p role="alert" className="error">{message || sessionError}</p>}
-          {/* [화면] 계정이 바뀌면 key도 바뀌어 이전 목록과 입력 상태를 새로 만듭니다. */}
+          {/* [화면] 계정이 바뀌면 key도 바뀌어 이전 계정의 화면 상태를 새로 만듭니다. */}
           {user
-            ? <TodoPanel key={user.uid} uid={user.uid} />
+            ? <HomePanel key={user.uid} user={user} />
             : <AuthPanel />}
         </>
       )}
-      <footer>초급프로젝트 7주차 실습 · 사용자마다 자신의 할 일만 볼 수 있습니다.</footer>
+      <footer>초급프로젝트 Term Project · 로그인한 사용자는 자신의 기록만 볼 수 있습니다.</footer>
     </main>
   )
 }
