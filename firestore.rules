@@ -1,27 +1,27 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid}/todos/{todoId} {
-      function isOwner() {
-        return request.auth != null && request.auth.uid == uid;
-      }
-      function validTodo() {
+    // 로그인한 본인(UID 일치)만 자기 데이터에 접근할 수 있습니다.
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid}/players/{playerId} {
+      function validPlayer() {
         let data = request.resource.data;
-        return data.keys().hasAll(['title', 'done', 'createdAt'])
-          && data.keys().hasOnly(['title', 'done', 'createdAt'])
-          && data.title is string
-          && data.title.size() > 0 && data.title.size() <= 80
-          && data.title.matches('.*[^ ].*')
-          && data.done is bool
+        return data.keys().hasAll(['name', 'position', 'createdAt'])
+          && data.keys().hasOnly(['name', 'position', 'createdAt'])
+          && data.name is string
+          && data.name.size() > 0 && data.name.size() <= 20
+          && data.name.matches('.*[^ ].*')
+          && data.position in ['GK', 'DF', 'MF', 'FW']
           && data.createdAt is timestamp;
       }
-      allow read, delete: if isOwner();
-      allow create: if isOwner() && validTodo()
-        && request.resource.data.done == false
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && validPlayer()
         && request.resource.data.createdAt == request.time;
-      allow update: if isOwner() && validTodo()
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly(['title', 'done']);
+      allow update: if isOwner(uid) && validPlayer()
+        && request.resource.data.createdAt == resource.data.createdAt;
     }
   }
 }

@@ -7,14 +7,15 @@ const summary = [
   { label: '승률', value: '-' },
 ]
 
+// ready: true인 메뉴만 누를 수 있습니다. 나머지는 다음 단계에서 연결합니다.
 const menus = [
-  { title: '팀 기록', description: '팀 경기 기록을 관리' },
-  { title: '선수 기록', description: '골, 어시스트를 관리' },
-  { title: '경기 일정', description: '경기 일정을 확인' },
-  { title: '시즌 목표', description: '팀 목표를 세우고 달성률을 확인' },
+  { id: 'team', title: '팀 기록', description: '팀 경기 기록을 관리', ready: false },
+  { id: 'players', title: '선수 기록', description: '골, 어시스트를 관리', ready: true },
+  { id: 'schedule', title: '경기 일정', description: '경기 일정을 확인', ready: false },
+  { id: 'goals', title: '시즌 목표', description: '팀 목표를 세우고 달성률을 확인', ready: false },
 ]
 
-export default function HomePanel({ user }) {
+export default function HomePanel({ user, onOpen }) {
   const name = user.email ? user.email.split('@')[0] : '선수'
 
   return (
@@ -36,13 +37,14 @@ export default function HomePanel({ user }) {
 
       <section className="menu-grid">
         {menus.map(menu => (
-          <div key={menu.title} className="menu-card">
+          <button key={menu.id} className="menu-card" disabled={!menu.ready}
+            onClick={() => onOpen?.(menu.id)}>
             <div className="menu-head">
               <h3>{menu.title}</h3>
-              <span className="badge">준비 중</span>
+              {!menu.ready && <span className="badge">준비 중</span>}
             </div>
             <p>{menu.description}</p>
-          </div>
+          </button>
         ))}
       </section>
     </div>
