@@ -1,0 +1,118 @@
+import { useState } from 'react'
+import { useMatches } from '../useMatches'
+import { usePlayers } from '../usePlayers'
+
+function today() {
+  const now = new Date()
+  const pad = value => String(value).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+const emptyForm = () => ({ date: today(), opponent: '', ourScore: '', theirScore: '', scorers: [] })
+
+function resultOf(match) {
+  if (match.ourScore > match.theirScore) return '승'
+  if (match.ourScore < match.theirScore) return '패'
+  return '무'
+}
+
+export default function MatchesPanel({ uid, onBack }) {
+  const { matches, loading, busy, message, addMatch, removeMatch } = useMatches(uid)
+  const { players } = usePlayers(uid)
+  const [form, setForm] = useState(emptyForm)
+
+  const playerName = id => players.find(player => player.id === id)?.name ?? '삭제된 선수'
+
+  function change(field, value) {
+    setForm(previous => ({ ...previous, [field]: value }))
+  }
+
+  function addScorer() {
+    change('scorers', [...form.scorers, { playerId: '', goals: '1', assists: '' }])
+  }
+
+  function changeScorer(index, field, value) {
+    change('scorers', form.scorers.map((item, i) => (i === index ? { ...item, [field]: value } : item)))
+  }
+
+  function removeScorer(index) {
+    change('scorers', form.scorers.filter((_, i) => i !== index))
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    if (await addMatch(form)) setForm(emptyForm()) // 저장 실패 시 입력 유지
+  }
+
+  async function remove(match) {
+    if (window.confirm(`${match.date} vs ${match.opponent} 경기를 삭제할까요?`)) await removeMatch(match)
+  }
+
+  return (
+    <section className="panel">
+      <button className="quiet back" onClick={onBack}>← 메인</button>
+      <div className="section-heading"><h2>팀 기록</h2><span>기록한 경기 {matches.length}개</span></div>
+
+      <form onSubmit={submit}>
+        <div className="add-form">
+          <label className="sr-only" htmlFor="match-date">경기 날짜</label>
+          <input id="match-date" type="date" value={form.date} max={today()} required disabled={busy}
+            onChange={event => change('date', event.target.value)} />
+          <label className="sr-only" htmlFor="match-opponent">상대 팀</label>
+          <input id="match-opponent" value={form.opponent} placeholder="상대 팀" maxLength={20} required disabled={busy}
+            onChange={event => change('opponent', event.target.value)} />
+        </div>
+        <div className="add-form">
+          <label className="sr-only" htmlFor="our-score">우리 점수</label>
+          <input id="our-score" type="number" min="0" max="99" value={form.ourScore} placeholder="우리 점수" required disabled={busy}
+            onChange={event => change('ourScore', event.target.value)} />
+          <label className="sr-only" htmlFor="their-score">상대 점수</label>
+          <input id="their-score" type="number" min="0" max="99" value={form.theirScore} placeholder="상대 점수" required disabled={busy}
+            onChange={event => change('theirScore', event.target.value)} />
+        </div>
+
+        {form.scorers.map((item, index) => (
+          <div className="add-form" key={index}>
+            <select aria-label="득점 선수" value={item.playerId} disabled={busy}
+              onChange={event => changeScorer(index, 'playerId', event.target.value)}>
+              <option value="">선수 선택</option>
+              {players.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}
+            </select>
+            <input type="number" min="0" max="99" aria-label="골" placeholder="골" value={item.goals} disabled={busy}
+              onChange={event => changeScorer(index, 'goals', event.target.value)} />
+            <input type="number" min="0" max="99" aria-label="어시스트" placeholder="도움" value={item.assists} disabled={busy}
+              onChange={event => changeScorer(index, 'assists', event.target.value)} />
+            <button type="button" className="quiet danger" disabled={busy} onClick={() => removeScorer(index)}>빼기</button>
+          </div>
+        ))}
+
+        <button type="button" className="quiet" disabled={busy || !players.length} onClick={addScorer}>+ 득점 선수 추가</button>
+        {!players.length && <p className="hint">득점 선수를 기록하려면 먼저 선수 기록에서 선수를 등록하세요.</p>}
+        <button className="primary wide" disabled={busy}>{busy ? '저장 중…' : '경기 저장'}</button>
+      </form>
+
+      {message && <p className="error" role="alert">{message}</p>}
+      {loading ? <p role="status" className="empty">경기 목록을 불러오는 중…</p>
+        : !matches.length && <p className="empty">첫 경기를 기록해 보세요!</p>}
+
+      <ul className="todo-list">
+        {matches.map(match => (
+          <li key={match.id}>
+            <span className="todo-title">
+              <span className="badge">{resultOf(match)}</span>
+              <span>
+                {match.date} vs {match.opponent} <strong>{match.ourScore} : {match.theirScore}</strong>
+                {match.scorers.length > 0 && (
+                  <span className="hint"> · {match.scorers.map(item =>
+                    `${playerName(item.playerId)} ${item.goals}골${item.assists ? ` ${item.assists}도움` : ''}`).join(', ')}</span>
+                )}
+              </span>
+            </span>
+            <button className="quiet danger" disabled={busy} onClick={() => remove(match)}
+              aria-label={`${match.date} ${match.opponent} 경기 삭제`}>삭제</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
