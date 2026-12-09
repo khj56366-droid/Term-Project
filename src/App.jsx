@@ -6,6 +6,7 @@ import { useAuth } from './useAuth'
 import AuthPanel from './components/AuthPanel.jsx'
 import HomePanel from './components/HomePanel.jsx'
 import PlayersPanel from './components/PlayersPanel.jsx'
+import MatchesPanel from './components/MatchesPanel.jsx'
 
 export default function App() {
   const { user, ready, message } = useAuth()
@@ -39,7 +40,7 @@ export default function App() {
           <p>파일을 저장하고 개발 서버를 다시 시작하면 로그인 화면이 나타납니다.</p>
         </section>
       ) : !ready ? (
-        <p role="status">로그인 상태를 확인하고 있습니다…</p>
+        <p role="status">로그인 상태를 확인중…</p>
       ) : (
         <>
           {user && <div className="account">
@@ -47,10 +48,11 @@ export default function App() {
             <button className="quiet" disabled={leaving} onClick={logout}>로그아웃</button>
           </div>}
           {(message || sessionError) && <p role="alert" className="error">{message || sessionError}</p>}
-          {/* [화면] 계정이 바뀌면 key도 바뀌어 이전 계정의 화면 상태를 새로 만듭니다. */}
           {!user ? <AuthPanel />
             : page === 'players'
               ? <PlayersPanel key={user.uid} uid={user.uid} onBack={() => setPage('home')} />
+            : page === 'team'
+              ? <MatchesPanel key={user.uid} uid={user.uid} onBack={() => setPage('home')} />
               : <HomePanel key={user.uid} user={user} onOpen={setPage} />}
         </>
       )}
