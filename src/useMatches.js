@@ -35,7 +35,7 @@ export function validateMatch(match, today = todayString()) {
   return null
 }
 
-// 화면 입력값(문자열)을 저장할 모양(숫자)으로 바꿉니다.
+// 화면 입력값(문자열)을 저장할 모양(숫자)로 바꿈
 function buildMatch(input) {
   const toNumber = value => (value === '' ? NaN : Number(value))
   return {
@@ -58,7 +58,7 @@ export function useMatches(uid) {
   const [message, setMessage] = useState('')
   const pending = useRef(false)
 
-  // 로그인한 사용자의 경기 목록(users/{uid}/matches)을 최근 날짜 순으로 관찰합니다.
+  // 로그인한 사용자의 경기 목록(users/{uid}/matches)을 최근 날짜순서대로
   useEffect(() => {
     setMatches([])
     setLoading(true)
