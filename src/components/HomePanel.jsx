@@ -1,11 +1,6 @@
-// 로그인 후 처음 보이는 화면입니다.
-// 지금은 화면 틀만 있고, 숫자와 메뉴는 다음 단계에서 Firebase 데이터와 연결합니다.
-const summary = [
-  { label: '경기', value: 0 },
-  { label: '골', value: 0 },
-  { label: '어시스트', value: 0 },
-  { label: '승률', value: '-' },
-]
+// 로그인 후 처음 보이는 화면입니다. 시즌 요약은 저장된 경기 기록으로 계산합니다.
+import { useMatches } from '../useMatches'
+import { teamSummary } from '../stats'
 
 // ready: true인 메뉴만 누를 수 있습니다. 나머지는 다음 단계에서 연결합니다.
 const menus = [
@@ -17,14 +12,27 @@ const menus = [
 
 export default function HomePanel({ user, onOpen }) {
   const name = user.email ? user.email.split('@')[0] : '선수'
+  const { matches, loading, message } = useMatches(user.uid)
+  const team = teamSummary(matches)
+  const summary = [
+    { label: '경기', value: team.played },
+    { label: '골', value: team.goals },
+    { label: '어시스트', value: team.assists },
+    { label: '승률', value: team.winRate === null ? '-' : `${team.winRate}%` },
+  ]
 
   return (
     <div className="home">
       <section className="panel">
         <div className="section-heading">
           <h2>{name}님의 시즌 요약</h2>
-          <span>아직 기록한 경기가 없어요</span>
+          <span>
+            {loading ? '기록을 불러오는 중…'
+              : team.played ? `${team.wins}승 ${team.draws}무 ${team.losses}패`
+                : '아직 기록한 경기가 없어요'}
+          </span>
         </div>
+        {message && <p className="error" role="alert">{message}</p>}
         <div className="stat-grid">
           {summary.map(item => (
             <div key={item.label} className="stat-card">
