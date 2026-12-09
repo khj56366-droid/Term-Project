@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 로그인한 본인(UID 일치)만 자기 데이터에 접근할 수 있습니다.
+    // 로그인한 본인(UID 일치)만 자기 데이터에 접근 가능.
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
@@ -21,6 +21,27 @@ service cloud.firestore {
       allow create: if isOwner(uid) && validPlayer()
         && request.resource.data.createdAt == request.time;
       allow update: if isOwner(uid) && validPlayer()
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    match /users/{uid}/matches/{matchId} {
+      function validMatch() {
+        let data = request.resource.data;
+        return data.keys().hasAll(['date', 'opponent', 'ourScore', 'theirScore', 'scorers', 'createdAt'])
+          && data.keys().hasOnly(['date', 'opponent', 'ourScore', 'theirScore', 'scorers', 'createdAt'])
+          && data.date is string
+          && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && data.opponent is string
+          && data.opponent.size() > 0 && data.opponent.size() <= 20
+          && data.ourScore is int && data.ourScore >= 0 && data.ourScore <= 99
+          && data.theirScore is int && data.theirScore >= 0 && data.theirScore <= 99
+          && data.scorers is list && data.scorers.size() <= 30
+          && data.createdAt is timestamp;
+      }
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && validMatch()
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid) && validMatch()
         && request.resource.data.createdAt == resource.data.createdAt;
     }
   }
