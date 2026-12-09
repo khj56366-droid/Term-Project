@@ -9,7 +9,7 @@ const summary = [
 
 // ready: true인 메뉴만 누를 수 있습니다. 나머지는 다음 단계에서 연결합니다.
 const menus = [
-  { id: 'team', title: '팀 기록', description: '팀 경기 기록을 관리', ready: false },
+  { id: 'team', title: '팀 기록', description: '팀 경기 기록을 관리', ready: true },
   { id: 'players', title: '선수 기록', description: '골, 어시스트를 관리', ready: true },
   { id: 'schedule', title: '경기 일정', description: '경기 일정을 확인', ready: false },
   { id: 'goals', title: '시즌 목표', description: '팀 목표를 세우고 달성률을 확인', ready: false },
