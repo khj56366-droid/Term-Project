@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { addDoc, collection, deleteDoc, doc, onSnapshot,
   orderBy, query, serverTimestamp } from 'firebase/firestore'
 import { db } from './firebase'
 import { errorMessage } from './errors'
 import { matchAdapter } from './data/adapters'
 import { validateMatch } from './domain/validation'
+import { getStore, useStore } from './data/store'
 
 // 화면 입력값(문자열)을 저장할 모양(숫자)로 바꿈
 function buildMatch(input) {
@@ -23,28 +24,20 @@ function buildMatch(input) {
   }
 }
 
-export function useMatches(uid) {
-  const [matches, setMatches] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const pending = useRef(false)
-
-  // 로그인한 사용자의 경기 목록(users/{uid}/matches)을 최근 날짜순서대로
-  useEffect(() => {
-    setMatches([])
-    setLoading(true)
-    setMessage('')
+// 로그인한 사용자의 경기 목록을 최근 날짜순으로 
+function matchesStore(uid) {
+  return getStore(`users/${uid}/matches`, (onData, onError) => {
     const matchQuery = query(collection(db, 'users', uid, 'matches'), orderBy('date', 'desc'))
-    const unsubscribe = onSnapshot(matchQuery, snapshot => {
-      setMatches(matchAdapter.fromSnapshot(snapshot))
-      setLoading(false)
-    }, error => {
-      setMessage(errorMessage(error))
-      setLoading(false)
-    })
-    return unsubscribe
-  }, [uid])
+    return onSnapshot(matchQuery, snapshot => onData(matchAdapter.fromSnapshot(snapshot)), onError)
+  })
+}
+
+export function useMatches(uid) {
+  const { items: matches, loading, error } = useStore(matchesStore(uid))
+  const [busy, setBusy] = useState(false)
+  const [actionMessage, setMessage] = useState('')
+  const pending = useRef(false)
+  const message = actionMessage || (error ? errorMessage(error) : '')
 
   async function run(action) {
     if (pending.current) return false
