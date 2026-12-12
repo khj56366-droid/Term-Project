@@ -6,6 +6,8 @@ import { errorMessage } from './errors'
 import { matchAdapter } from './data/adapters'
 import { validateMatch } from './domain/validation'
 import { getStore, useStore } from './data/store'
+import { CollectionRepository, AdaptingRepository, FriendlyErrorRepository,
+  ValidatingRepository } from './data/repository'
 
 // 화면 입력값(문자열)을 저장할 모양(숫자)로 바꿈
 function buildMatch(input) {
@@ -32,6 +34,21 @@ function matchesStore(uid) {
   })
 }
 
+// [패턴: Decorator] 오류 문구 → 검사 → 모양 바꾸기 → 저장 순서로 감쌈
+function matchesRepository(uid) {
+  const base = new CollectionRepository({
+    add: data => addDoc(collection(db, 'users', uid, 'matches'), data),
+    remove: id => deleteDoc(doc(db, 'users', uid, 'matches', id)),
+  })
+  return new FriendlyErrorRepository(
+    new ValidatingRepository(
+      new AdaptingRepository(base, matchAdapter, serverTimestamp),
+      match => validateMatch(match),
+    ),
+    errorMessage,
+  )
+}
+
 export function useMatches(uid) {
   const { items: matches, loading, error } = useStore(matchesStore(uid))
   const [busy, setBusy] = useState(false)
@@ -45,25 +62,16 @@ export function useMatches(uid) {
     setBusy(true)
     setMessage('')
     try { await action(); return true }
-    catch (error) { setMessage(errorMessage(error)); return false }
+    catch (error) { setMessage(error.userMessage ?? errorMessage(error)); return false }
     finally { pending.current = false; setBusy(false) }
   }
 
   function addMatch(input) {
-    const match = buildMatch(input)
-    const problem = validateMatch(match)
-    if (problem) {
-      setMessage(problem)
-      return Promise.resolve(false)
-    }
-    return run(() => addDoc(collection(db, 'users', uid, 'matches'), {
-      ...matchAdapter.toStore(match),
-      createdAt: serverTimestamp(),
-    }))
+    return run(() => matchesRepository(uid).add(buildMatch(input)))
   }
 
   function removeMatch(match) {
-    return run(() => deleteDoc(doc(db, 'users', uid, 'matches', match.id)))
+    return run(() => matchesRepository(uid).remove(match.id))
   }
 
   return { matches, loading, busy, message, addMatch, removeMatch }
