@@ -7,6 +7,7 @@ import AuthPanel from './components/AuthPanel.jsx'
 import HomePanel from './components/HomePanel.jsx'
 import PlayersPanel from './components/PlayersPanel.jsx'
 import MatchesPanel from './components/MatchesPanel.jsx'
+import SchedulePanel from './components/SchedulePanel.jsx'
 
 export default function App() {
   const { user, ready, message } = useAuth()
@@ -53,6 +54,8 @@ export default function App() {
               ? <PlayersPanel key={user.uid} uid={user.uid} onBack={() => setPage('home')} />
             : page === 'team'
               ? <MatchesPanel key={user.uid} uid={user.uid} onBack={() => setPage('home')} />
+            : page === 'schedule'
+              ? <SchedulePanel key={user.uid} uid={user.uid} onBack={() => setPage('home')} />
               : <HomePanel key={user.uid} user={user} onOpen={setPage} />}
         </>
       )}
