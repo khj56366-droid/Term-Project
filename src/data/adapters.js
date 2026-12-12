@@ -72,5 +72,30 @@ export class MatchAdapter extends FirestoreAdapter {
   }
 }
 
+export class ScheduleAdapter extends FirestoreAdapter {
+  toDomain(id, data) {
+    return {
+      id,
+      type: toText(data.type) || MatchType.DEFAULT,
+      date: toText(data.date),
+      time: toText(data.time),
+      opponent: toText(data.opponent),
+      place: toText(data.place),
+      createdAt: toMillis(data.createdAt),
+    }
+  }
+
+  toStore(schedule) {
+    return {
+      type: schedule.type || MatchType.DEFAULT,
+      date: schedule.date,
+      time: schedule.time ?? '',
+      opponent: schedule.opponent,
+      place: schedule.place ?? '',
+    }
+  }
+}
+
 export const playerAdapter = new PlayerAdapter()
 export const matchAdapter = new MatchAdapter()
+export const scheduleAdapter = new ScheduleAdapter()
