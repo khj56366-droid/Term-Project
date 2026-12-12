@@ -3,6 +3,8 @@
 // 화면과 계산 코드가 기대하는 모양(항상 같은 필드, 숫자·문자열)으로 바꿉니다.
 // 저장할 때는 반대로 앱 데이터를 Firestore에 넣을 필드만 골라 바꿉니다.
 
+import { MatchType } from '../domain/matchTypes.js'
+
 const toMillis = value => (value && typeof value.toMillis === 'function' ? value.toMillis() : 0)
 const toCount = value => (Number.isInteger(value) && value >= 0 ? value : 0)
 const toText = value => (typeof value === 'string' ? value : '')
@@ -42,6 +44,7 @@ export class MatchAdapter extends FirestoreAdapter {
   toDomain(id, data) {
     return {
       id,
+      type: toText(data.type) || MatchType.DEFAULT,
       date: toText(data.date),
       opponent: toText(data.opponent),
       ourScore: toCount(data.ourScore),
@@ -59,6 +62,7 @@ export class MatchAdapter extends FirestoreAdapter {
 
   toStore(match) {
     return {
+      type: match.type || MatchType.DEFAULT,
       date: match.date,
       opponent: match.opponent,
       ourScore: match.ourScore,
