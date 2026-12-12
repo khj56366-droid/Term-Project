@@ -5,6 +5,8 @@ import { db } from './firebase'
 import { errorMessage } from './errors'
 import { playerAdapter } from './data/adapters'
 import { getStore, useStore } from './data/store'
+import { CollectionRepository, AdaptingRepository, FriendlyErrorRepository,
+  ValidatingRepository } from './data/repository'
 
 export const POSITIONS = [
   { id: 'GK', label: '골키퍼' },
@@ -24,6 +26,27 @@ function playersStore(uid) {
   })
 }
 
+export function validatePlayer(player) {
+  if (!player.name || player.name.length > 10) return '선수 이름은 공백 제외 1~10자로 입력'
+  if (!POSITIONS.some(item => item.id === player.position)) return '포지션을 선택하세요.'
+  return null
+}
+
+// [패턴: Decorator] 오류 문구 → 검사 → 모양 바꾸기 → 저장 순서로 감쌈
+function playersRepository(uid) {
+  const base = new CollectionRepository({
+    add: data => addDoc(collection(db, 'users', uid, 'players'), data),
+    remove: id => deleteDoc(doc(db, 'users', uid, 'players', id)),
+  })
+  return new FriendlyErrorRepository(
+    new ValidatingRepository(
+      new AdaptingRepository(base, playerAdapter, serverTimestamp),
+      validatePlayer,
+    ),
+    errorMessage,
+  )
+}
+
 export function usePlayers(uid) {
   const { items: players, loading, error } = useStore(playersStore(uid))
   const [busy, setBusy] = useState(false)
@@ -38,28 +61,17 @@ export function usePlayers(uid) {
     setBusy(true)
     setMessage('')
     try { await action(); return true }
-    catch (error) { setMessage(errorMessage(error)); return false }
+    catch (error) { setMessage(error.userMessage ?? errorMessage(error)); return false }
     finally { pending.current = false; setBusy(false) }
   }
 
   function addPlayer(input) {
-    const name = input.name.trim()
-    if (!name || name.length > 10) {
-      setMessage('선수 이름은 공백 제외 1~10자로 입력')
-      return Promise.resolve(false)
-    }
-    if (!POSITIONS.some(item => item.id === input.position)) {
-      setMessage('포지션을 선택하세요.')
-      return Promise.resolve(false)
-    }
-    return run(() => addDoc(collection(db, 'users', uid, 'players'), {
-      ...playerAdapter.toStore({ name, position: input.position }),
-      createdAt: serverTimestamp(),
-    }))
+    const player = { name: input.name.trim(), position: input.position }
+    return run(() => playersRepository(uid).add(player))
   }
 
   function removePlayer(player) {
-    return run(() => deleteDoc(doc(db, 'users', uid, 'players', player.id)))
+    return run(() => playersRepository(uid).remove(player.id))
   }
 
   return { players, loading, busy, message, addPlayer, removePlayer }
