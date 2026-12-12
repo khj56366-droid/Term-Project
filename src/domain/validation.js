@@ -155,3 +155,57 @@ export function createScheduleRules() {
 export function validateSchedule(schedule, today = todayString()) {
   return createScheduleRules().check(schedule, { today })
 }
+
+export const GOAL_METRICS = [
+  { id: 'played', label: '경기 수' },
+  { id: 'wins', label: '승리' },
+  { id: 'goals', label: '골' },
+  { id: 'assists', label: '도움' },
+]
+
+export class SeasonRule extends Rule {
+  test(goal) {
+    if (!Number.isInteger(goal.season) || goal.season < 2000 || goal.season > 2100) {
+      return '시즌은 2000~2100 사이의 연도로 입력하세요.'
+    }
+    return null
+  }
+}
+
+export class MetricRule extends Rule {
+  test(goal) {
+    if (!GOAL_METRICS.some(metric => metric.id === goal.metric)) return '목표 항목을 선택하세요.'
+    return null
+  }
+}
+
+export class TargetRule extends Rule {
+  test(goal) {
+    if (!Number.isInteger(goal.target) || goal.target < 1 || goal.target > 999) {
+      return '목표 숫자는 1~999 사이의 정수로 입력하세요.'
+    }
+    return null
+  }
+}
+
+export class DuplicateGoalRule extends Rule {
+  test(goal, { goals }) {
+    if (goals.some(item => item.season === goal.season && item.metric === goal.metric)) {
+      return '이 시즌에 같은 항목의 목표가 이미 있습니다.'
+    }
+    return null
+  }
+}
+
+export function createGoalRules() {
+  const first = new SeasonRule()
+  first
+    .setNext(new MetricRule())
+    .setNext(new TargetRule())
+    .setNext(new DuplicateGoalRule())
+  return first
+}
+
+export function validateGoal(goal, goals = []) {
+  return createGoalRules().check(goal, { goals })
+}
