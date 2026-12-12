@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMatches } from '../useMatches'
 import { usePlayers } from '../usePlayers'
+import { MATCH_TYPES, MatchType } from '../domain/matchTypes'
 
 function today() {
   const now = new Date()
@@ -8,7 +9,7 @@ function today() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
-const emptyForm = () => ({ date: today(), opponent: '', ourScore: '', theirScore: '', scorers: [] })
+const emptyForm = () => ({ type: MatchType.DEFAULT, date: today(), opponent: '', ourScore: '', theirScore: '', scorers: [] })
 
 function resultOf(match) {
   if (match.ourScore > match.theirScore) return '승'
@@ -20,6 +21,9 @@ export default function MatchesPanel({ uid, onBack }) {
   const { matches, loading, busy, message, addMatch, removeMatch } = useMatches(uid)
   const { players } = usePlayers(uid)
   const [form, setForm] = useState(emptyForm)
+
+  const matchType = MatchType.create(form.type)
+  const scorersFull = form.scorers.length >= matchType.maxScorers
 
   const playerName = id => players.find(player => player.id === id)?.name ?? '삭제된 선수'
 
@@ -55,6 +59,15 @@ export default function MatchesPanel({ uid, onBack }) {
 
       <form onSubmit={submit}>
         <div className="add-form">
+          <label className="sr-only" htmlFor="match-type">경기 유형</label>
+          <select id="match-type" value={form.type} disabled={busy}
+            onChange={event => change('type', event.target.value)}>
+            {MATCH_TYPES.map(type => (
+              <option key={type.id} value={type.id}>{type.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="add-form">
           <label className="sr-only" htmlFor="match-date">경기 날짜</label>
           <input id="match-date" type="date" value={form.date} max={today()} required disabled={busy}
             onChange={event => change('date', event.target.value)} />
@@ -86,7 +99,8 @@ export default function MatchesPanel({ uid, onBack }) {
           </div>
         ))}
 
-        <button type="button" className="quiet" disabled={busy || !players.length} onClick={addScorer}>+ 득점 선수 추가</button>
+        <button type="button" className="quiet" disabled={busy || !players.length || scorersFull} onClick={addScorer}>+ 득점 선수 추가</button>
+        {scorersFull && <p className="hint">{matchType.label}은 선수를 최대 {matchType.maxScorers}명까지 기록할 수 있어요.</p>}
         {!players.length && <p className="hint">득점 선수를 기록하려면 먼저 선수 기록에서 선수를 등록하세요.</p>}
         <button className="primary wide" disabled={busy}>{busy ? '저장 중…' : '경기 저장'}</button>
       </form>
@@ -101,6 +115,7 @@ export default function MatchesPanel({ uid, onBack }) {
             <span className="todo-title">
               <span className="badge">{resultOf(match)}</span>
               <span>
+                <span className="hint">{MatchType.create(match.type).label} · </span>
                 {match.date} vs {match.opponent} <strong>{match.ourScore} : {match.theirScore}</strong>
                 {match.scorers.length > 0 && (
                   <span className="hint"> · {match.scorers.map(item =>
