@@ -6,7 +6,7 @@ import { teamSummary } from '../stats'
 const menus = [
   { id: 'team', title: '팀 기록', description: '팀 경기 기록을 관리', ready: true },
   { id: 'players', title: '선수 기록', description: '골, 어시스트를 관리', ready: true },
-  { id: 'schedule', title: '경기 일정', description: '경기 일정을 확인', ready: false },
+  { id: 'schedule', title: '경기 일정', description: '경기 일정을 확인', ready: true },
   { id: 'goals', title: '시즌 목표', description: '팀 목표를 세우고 달성률을 확인', ready: false },
 ]
 
