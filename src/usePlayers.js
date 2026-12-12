@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { addDoc, collection, deleteDoc, doc, onSnapshot,
   orderBy, query, serverTimestamp } from 'firebase/firestore'
 import { db } from './firebase'
 import { errorMessage } from './errors'
 import { playerAdapter } from './data/adapters'
+import { getStore, useStore } from './data/store'
 
 export const POSITIONS = [
   { id: 'GK', label: '골키퍼' },
@@ -16,28 +17,19 @@ export function positionLabel(id) {
   return POSITIONS.find(item => item.id === id)?.label ?? id
 }
 
-export function usePlayers(uid) {
-  const [players, setPlayers] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const pending = useRef(false)
-
-  // [DB 1] 로그인한 사용자의 선수 목록(users/{uid}/players)을 실시간으로 관찰함
-  useEffect(() => {
-    setPlayers([])
-    setLoading(true)
-    setMessage('')
+function playersStore(uid) {
+  return getStore(`users/${uid}/players`, (onData, onError) => {
     const playerQuery = query(collection(db, 'users', uid, 'players'), orderBy('createdAt', 'asc'))
-    const unsubscribe = onSnapshot(playerQuery, snapshot => {
-      setPlayers(playerAdapter.fromSnapshot(snapshot))
-      setLoading(false)
-    }, error => {
-      setMessage(errorMessage(error))
-      setLoading(false)
-    })
-    return unsubscribe // [DB 2] 화면이 사라지면 관찰을 끝냄.
-  }, [uid])
+    return onSnapshot(playerQuery, snapshot => onData(playerAdapter.fromSnapshot(snapshot)), onError)
+  })
+}
+
+export function usePlayers(uid) {
+  const { items: players, loading, error } = useStore(playersStore(uid))
+  const [busy, setBusy] = useState(false)
+  const [actionMessage, setMessage] = useState('')
+  const pending = useRef(false)
+  const message = actionMessage || (error ? errorMessage(error) : '')
 
   // [DB 3] 중복 요청 방지, 오류 표시, 성공 여부 반환을 한번에 처리함.
   async function run(action) {
