@@ -28,7 +28,8 @@ service cloud.firestore {
       function validMatch() {
         let data = request.resource.data;
         return data.keys().hasAll(['date', 'opponent', 'ourScore', 'theirScore', 'scorers', 'createdAt'])
-          && data.keys().hasOnly(['date', 'opponent', 'ourScore', 'theirScore', 'scorers', 'createdAt'])
+          && data.keys().hasOnly(['type', 'date', 'opponent', 'ourScore', 'theirScore', 'scorers', 'createdAt'])
+          && (!('type' in data) || data.type in ['eleven', 'futsal', 'seven'])
           && data.date is string
           && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && data.opponent is string
