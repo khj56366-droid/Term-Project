@@ -3,6 +3,7 @@ import { addDoc, collection, deleteDoc, doc, onSnapshot,
   orderBy, query, serverTimestamp } from 'firebase/firestore'
 import { db } from './firebase'
 import { errorMessage } from './errors'
+import { matchAdapter } from './data/adapters'
 
 const isCount = (value, max) => Number.isInteger(value) && value >= 0 && value <= max
 
@@ -65,7 +66,7 @@ export function useMatches(uid) {
     setMessage('')
     const matchQuery = query(collection(db, 'users', uid, 'matches'), orderBy('date', 'desc'))
     const unsubscribe = onSnapshot(matchQuery, snapshot => {
-      setMatches(snapshot.docs.map(item => ({ ...item.data(), id: item.id })))
+      setMatches(matchAdapter.fromSnapshot(snapshot))
       setLoading(false)
     }, error => {
       setMessage(errorMessage(error))
@@ -92,7 +93,8 @@ export function useMatches(uid) {
       return Promise.resolve(false)
     }
     return run(() => addDoc(collection(db, 'users', uid, 'matches'), {
-      ...match, createdAt: serverTimestamp(),
+      ...matchAdapter.toStore(match),
+      createdAt: serverTimestamp(),
     }))
   }
 
