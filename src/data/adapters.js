@@ -96,6 +96,23 @@ export class ScheduleAdapter extends FirestoreAdapter {
   }
 }
 
+export class GoalAdapter extends FirestoreAdapter {
+  toDomain(id, data) {
+    return {
+      id,
+      season: toCount(data.season),
+      metric: toText(data.metric) || 'wins',
+      target: toCount(data.target),
+      createdAt: toMillis(data.createdAt),
+    }
+  }
+
+  toStore(goal) {
+    return { season: goal.season, metric: goal.metric, target: goal.target }
+  }
+}
+
 export const playerAdapter = new PlayerAdapter()
 export const matchAdapter = new MatchAdapter()
 export const scheduleAdapter = new ScheduleAdapter()
+export const goalAdapter = new GoalAdapter()
