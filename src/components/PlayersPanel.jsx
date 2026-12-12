@@ -1,10 +1,21 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { POSITIONS, positionLabel, usePlayers } from '../usePlayers'
+import { useMatches } from '../useMatches'
+import { playerStats } from '../stats'
+import { PlayerRanker, RANKINGS, findRanking } from '../domain/rankings'
 
 export default function PlayersPanel({ uid, onBack }) {
   const { players, loading, busy, message, addPlayer, removePlayer } = usePlayers(uid)
   const [name, setName] = useState('')
   const [position, setPosition] = useState('FW')
+  const { matches } = useMatches(uid)
+  const [rankingId, setRankingId] = useState(RANKINGS[0].id)
+  const ranking = findRanking(rankingId)
+
+  const ranked = useMemo(
+    () => new PlayerRanker(ranking).rank(players, playerStats(matches)),
+    [players, matches, ranking],
+  )
 
   async function add(event) {
     event.preventDefault()
@@ -34,12 +45,25 @@ export default function PlayersPanel({ uid, onBack }) {
       {message && <p className="error" role="alert">{message}</p>}
       {loading ? <p role="status" className="empty">선수 목록을 불러오는 중…</p>
         : !players.length && <p className="empty">첫 선수를 추가!</p>}
+      {players.length > 0 && (
+        <div className="add-form" role="group" aria-label="정렬 기준">
+          {RANKINGS.map(item => (
+            <button key={item.id} type="button" aria-pressed={item.id === rankingId}
+              className={item.id === rankingId ? 'primary' : 'quiet'}
+              onClick={() => setRankingId(item.id)}>{item.label} 순</button>
+          ))}
+        </div>
+      )}
       <ul className="todo-list">
-        {players.map(player => (
+        {ranked.map((player, index) => (
           <li key={player.id}>
             <span className="todo-title">
+              <strong>{index + 1}</strong>
               <span className="badge">{positionLabel(player.position)}</span>
-              <span>{player.name}</span>
+              <span>
+                {player.name}
+                <span className="hint"> · {player.matches}경기 {player.goals}골 {player.assists}도움</span>
+              </span>
             </span>
             <button className="quiet danger" disabled={busy} onClick={() => remove(player)}
               aria-label={`${player.name} 삭제`}>삭제</button>
