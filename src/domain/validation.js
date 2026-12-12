@@ -111,3 +111,47 @@ export function createMatchRules() {
 export function validateMatch(match, today = todayString()) {
   return createMatchRules().check(match, { today })
 }
+
+export class UpcomingDateRule extends Rule {
+  test(schedule, { today }) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(schedule.date)) return '경기 날짜를 선택하세요.'
+    if (schedule.date < today) return '지난 날짜에는 일정을 등록할 수 없습니다.'
+    return null
+  }
+}
+
+export class TimeRule extends Rule {
+  test(schedule) {
+    if (schedule.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(schedule.time)) return '시간을 다시 선택하세요.'
+    return null
+  }
+}
+
+export class PlaceRule extends Rule {
+  test(schedule) {
+    if (schedule.place.length > 30) return '장소는 30자 이하로 입력하세요.'
+    return null
+  }
+}
+
+export class ScheduleTypeRule extends Rule {
+  test(schedule) {
+    try { MatchType.create(schedule.type) }
+    catch { return '경기 유형을 선택하세요.' }
+    return null
+  }
+}
+
+export function createScheduleRules() {
+  const first = new UpcomingDateRule()
+  first
+    .setNext(new TimeRule())
+    .setNext(new OpponentRule())
+    .setNext(new PlaceRule())
+    .setNext(new ScheduleTypeRule())
+  return first
+}
+
+export function validateSchedule(schedule, today = todayString()) {
+  return createScheduleRules().check(schedule, { today })
+}
