@@ -1,4 +1,7 @@
-// 경기 목록으로 통계를 계산합니다. Firebase를 쓰지 않는 순수 함수라 테스트하기 쉽습니다.
+// [패턴: Visitor]
+// 경기 기록은 "경기 → 득점 기록" 구조입니다. 구조를 도는 방법(accept)은 기록 쪽에 두고,
+// 무엇을 계산할지는 방문자(Visitor)에게 맡깁니다.
+// 새 통계가 필요하면 기록 클래스는 그대로 두고 방문자 클래스만 하나 추가합니다.
 
 export function matchResult(match) {
   if (match.ourScore > match.theirScore) return 'W'
@@ -6,18 +9,84 @@ export function matchResult(match) {
   return 'D'
 }
 
-export function teamSummary(matches) {
-  const summary = { played: matches.length, wins: 0, draws: 0, losses: 0, goals: 0, assists: 0 }
-  for (const match of matches) {
-    const result = matchResult(match)
-    if (result === 'W') summary.wins += 1
-    else if (result === 'D') summary.draws += 1
-    else summary.losses += 1
-    for (const scorer of match.scorers ?? []) {
-      summary.goals += scorer.goals
-      summary.assists += scorer.assists
-    }
+export class ScorerRecord {
+  constructor(scorer, match) {
+    this.scorer = scorer
+    this.match = match
   }
-  summary.winRate = summary.played ? Math.round((summary.wins / summary.played) * 100) : null
-  return summary
+
+  accept(visitor) {
+    visitor.visitScorer(this.scorer, this.match)
+  }
+}
+
+export class MatchRecord {
+  constructor(match) {
+    this.match = match
+    this.scorers = (match.scorers ?? []).map(scorer => new ScorerRecord(scorer, match))
+  }
+
+  accept(visitor) {
+    visitor.visitMatch(this.match)
+    this.scorers.forEach(record => record.accept(visitor))
+  }
+}
+
+export class StatsVisitor {
+  visitMatch() {}
+  visitScorer() {}
+  result() {
+    throw new Error('result()를 구현하세요.')
+  }
+}
+
+export class TeamSummaryVisitor extends StatsVisitor {
+  summary = { played: 0, wins: 0, draws: 0, losses: 0, goals: 0, assists: 0 }
+
+  visitMatch(match) {
+    const result = matchResult(match)
+    this.summary.played += 1
+    if (result === 'W') this.summary.wins += 1
+    else if (result === 'D') this.summary.draws += 1
+    else this.summary.losses += 1
+  }
+
+  visitScorer(scorer) {
+    this.summary.goals += scorer.goals
+    this.summary.assists += scorer.assists
+  }
+
+  result() {
+    const { played, wins } = this.summary
+    return { ...this.summary, winRate: played ? Math.round((wins / played) * 100) : null }
+  }
+}
+
+export class PlayerStatsVisitor extends StatsVisitor {
+  stats = new Map()
+
+  visitScorer(scorer) {
+    const current = this.stats.get(scorer.playerId) ?? { playerId: scorer.playerId, matches: 0, goals: 0, assists: 0 }
+    current.matches += 1
+    current.goals += scorer.goals
+    current.assists += scorer.assists
+    this.stats.set(scorer.playerId, current)
+  }
+
+  result() {
+    return [...this.stats.values()].map(item => ({ ...item, points: item.goals + item.assists }))
+  }
+}
+
+export function visitMatches(matches, visitor) {
+  matches.forEach(match => new MatchRecord(match).accept(visitor))
+  return visitor.result()
+}
+
+export function teamSummary(matches) {
+  return visitMatches(matches, new TeamSummaryVisitor())
+}
+
+export function playerStats(matches) {
+  return visitMatches(matches, new PlayerStatsVisitor())
 }
