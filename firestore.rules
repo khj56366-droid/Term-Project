@@ -67,5 +67,22 @@ service cloud.firestore {
       allow update: if isOwner(uid) && validSchedule()
         && request.resource.data.createdAt == resource.data.createdAt;
     }
+
+    match /users/{uid}/goals/{goalId} {
+      function validGoal() {
+        let data = request.resource.data;
+        return data.keys().hasAll(['season', 'metric', 'target', 'createdAt'])
+          && data.keys().hasOnly(['season', 'metric', 'target', 'createdAt'])
+          && data.season is int && data.season >= 2000 && data.season <= 2100
+          && data.metric in ['played', 'wins', 'goals', 'assists']
+          && data.target is int && data.target >= 1 && data.target <= 999
+          && data.createdAt is timestamp;
+      }
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && validGoal()
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid) && validGoal()
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
   }
 }
