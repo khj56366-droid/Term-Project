@@ -3,6 +3,7 @@ import { addDoc, collection, deleteDoc, doc, onSnapshot,
   orderBy, query, serverTimestamp } from 'firebase/firestore'
 import { db } from './firebase'
 import { errorMessage } from './errors'
+import { playerAdapter } from './data/adapters'
 
 export const POSITIONS = [
   { id: 'GK', label: '골키퍼' },
@@ -29,7 +30,7 @@ export function usePlayers(uid) {
     setMessage('')
     const playerQuery = query(collection(db, 'users', uid, 'players'), orderBy('createdAt', 'asc'))
     const unsubscribe = onSnapshot(playerQuery, snapshot => {
-      setPlayers(snapshot.docs.map(item => ({ ...item.data(), id: item.id })))
+      setPlayers(playerAdapter.fromSnapshot(snapshot))
       setLoading(false)
     }, error => {
       setMessage(errorMessage(error))
@@ -60,7 +61,8 @@ export function usePlayers(uid) {
       return Promise.resolve(false)
     }
     return run(() => addDoc(collection(db, 'users', uid, 'players'), {
-      name, position: input.position, createdAt: serverTimestamp(),
+      ...playerAdapter.toStore({ name, position: input.position }),
+      createdAt: serverTimestamp(),
     }))
   }
 
