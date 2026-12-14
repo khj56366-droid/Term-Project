@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { addDoc, collection, deleteDoc, doc, onSnapshot,
-  orderBy, query, serverTimestamp } from 'firebase/firestore'
+  orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from './firebase'
 import { errorMessage } from './errors'
 import { goalAdapter } from './data/adapters'
@@ -11,6 +11,7 @@ import { CollectionRepository, AdaptingRepository, FriendlyErrorRepository,
 import { useMatches } from './useMatches'
 import { goalProgress } from './domain/progress'
 
+const toNumber = value => (value === '' ? NaN : Number(value))
 const metricOrder = metric => GOAL_METRICS.findIndex(item => item.id === metric)
 const bySeasonThenMetric = (a, b) => b.season - a.season || metricOrder(a.metric) - metricOrder(b.metric)
 
@@ -26,6 +27,7 @@ function goalsStore(uid) {
 function goalsRepository(uid, existing) {
   const base = new CollectionRepository({
     add: data => addDoc(collection(db, 'users', uid, 'goals'), data),
+    update: (id, data) => updateDoc(doc(db, 'users', uid, 'goals', id), data),
     remove: id => deleteDoc(doc(db, 'users', uid, 'goals', id)),
   })
   return new FriendlyErrorRepository(
@@ -60,7 +62,6 @@ export function useGoals(uid) {
   }
 
   function addGoal(input) {
-    const toNumber = value => (value === '' ? NaN : Number(value))
     return run(() => goalsRepository(uid, items).add({
       season: toNumber(input.season),
       metric: input.metric,
@@ -68,9 +69,18 @@ export function useGoals(uid) {
     }))
   }
 
+  function updateGoal(goal, target) {
+    const others = items.filter(item => item.id !== goal.id)
+    return run(() => goalsRepository(uid, others).update(goal.id, {
+      season: goal.season,
+      metric: goal.metric,
+      target: toNumber(target),
+    }))
+  }
+
   function removeGoal(goal) {
     return run(() => goalsRepository(uid, items).remove(goal.id))
   }
 
-  return { goals, loading, busy, message, addGoal, removeGoal }
+  return { goals, loading, busy, message, addGoal, updateGoal, removeGoal }
 }
