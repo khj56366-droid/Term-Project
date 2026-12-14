@@ -9,14 +9,7 @@ import { getStore, useStore } from './data/store'
 import { CollectionRepository, AdaptingRepository, FriendlyErrorRepository,
   ValidatingRepository } from './data/repository'
 import { useMatches } from './useMatches'
-import { teamSummary } from './stats'
-
-export function goalProgress(goal, matches) {
-  const seasonMatches = matches.filter(match => match.date.startsWith(`${goal.season}-`))
-  const current = teamSummary(seasonMatches)[goal.metric] ?? 0
-  const percent = goal.target ? Math.min(100, Math.round((current / goal.target) * 100)) : 0
-  return { current, percent, done: current >= goal.target }
-}
+import { goalProgress } from './domain/progress'
 
 const metricOrder = metric => GOAL_METRICS.findIndex(item => item.id === metric)
 const bySeasonThenMetric = (a, b) => b.season - a.season || metricOrder(a.metric) - metricOrder(b.metric)
