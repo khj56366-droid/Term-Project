@@ -9,14 +9,7 @@ import { getStore, useStore } from './data/store'
 import { CollectionRepository, AdaptingRepository, FriendlyErrorRepository,
   ValidatingRepository } from './data/repository'
 
-export function daysUntil(date, today = todayString()) {
-  return Math.round((Date.parse(date) - Date.parse(today)) / 86400000)
-}
-
-export function dDayLabel(days) {
-  if (days === 0) return 'D-day'
-  return days > 0 ? `D-${days}` : `D+${-days}`
-}
+export { daysUntil, dDayLabel } from './domain/progress'
 
 const byDateTime = (a, b) => (a.date + a.time).localeCompare(b.date + b.time)
 
