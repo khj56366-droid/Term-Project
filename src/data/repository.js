@@ -1,13 +1,19 @@
 // [패턴: Decorator]
 
 export class CollectionRepository {
-  constructor({ add, remove }) {
+  constructor({ add, update, remove }) {
     this.addItem = add
+    this.updateItem = update
     this.removeItem = remove
   }
 
   add(item) {
     return this.addItem(item)
+  }
+
+  update(id, item) {
+    if (!this.updateItem) throw new Error('이 기록은 수정할 수 없습니다.')
+    return this.updateItem(id, item)
   }
 
   remove(id) {
@@ -22,6 +28,10 @@ export class RepositoryDecorator {
 
   add(item) {
     return this.inner.add(item)
+  }
+
+  update(id, item) {
+    return this.inner.update(id, item)
   }
 
   remove(id) {
@@ -44,9 +54,18 @@ export class ValidatingRepository extends RepositoryDecorator {
   }
 
   async add(item) {
+    this.#check(item)
+    return this.inner.add(item)
+  }
+
+  async update(id, item) {
+    this.#check(item)
+    return this.inner.update(id, item)
+  }
+
+  #check(item) {
     const problem = this.validate(item)
     if (problem) throw new ValidationError(problem)
-    return this.inner.add(item)
   }
 }
 
@@ -60,6 +79,10 @@ export class AdaptingRepository extends RepositoryDecorator {
   add(item) {
     return this.inner.add({ ...this.adapter.toStore(item), createdAt: this.stamp() })
   }
+
+  update(id, item) {
+    return this.inner.update(id, this.adapter.toStore(item))
+  }
 }
 
 export class FriendlyErrorRepository extends RepositoryDecorator {
@@ -70,6 +93,11 @@ export class FriendlyErrorRepository extends RepositoryDecorator {
 
   async add(item) {
     try { return await this.inner.add(item) }
+    catch (error) { throw this.#friendly(error) }
+  }
+
+  async update(id, item) {
+    try { return await this.inner.update(id, item) }
     catch (error) { throw this.#friendly(error) }
   }
 
