@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMatches } from '../useMatches'
 import { usePlayers } from '../usePlayers'
+import { useSchedules, daysUntil, dDayLabel } from '../useSchedules'
 import { MATCH_TYPES, MatchType } from '../domain/matchTypes'
 
 function today() {
@@ -20,12 +21,24 @@ function resultOf(match) {
 export default function MatchesPanel({ uid, onBack }) {
   const { matches, loading, busy, message, addMatch, removeMatch } = useMatches(uid)
   const { players } = usePlayers(uid)
+  const { upcoming, past } = useSchedules(uid)
   const [form, setForm] = useState(emptyForm)
 
   const matchType = MatchType.create(form.type)
   const scorersFull = form.scorers.length >= matchType.maxScorers
 
   const playerName = id => players.find(player => player.id === id)?.name ?? '삭제된 선수'
+
+  const recorded = schedule => matches.some(match => match.date === schedule.date && match.opponent === schedule.opponent)
+  const planned = upcoming.filter(schedule => schedule.date > today())
+  const waiting = [...upcoming.filter(schedule => schedule.date === today()), ...past]
+    .filter(schedule => !recorded(schedule))
+  const scheduleText = schedule => `${schedule.date}${schedule.time ? ` ${schedule.time}` : ''} vs ${schedule.opponent}`
+
+  function fromSchedule(schedule) {
+    setForm(previous => ({ ...previous, type: schedule.type, date: schedule.date, opponent: schedule.opponent }))
+    document.getElementById('our-score')?.focus()
+  }
 
   function change(field, value) {
     setForm(previous => ({ ...previous, [field]: value }))
@@ -107,8 +120,51 @@ export default function MatchesPanel({ uid, onBack }) {
 
       {message && <p className="error" role="alert">{message}</p>}
       {loading ? <p role="status" className="empty">경기 목록을 불러오는 중…</p>
-        : !matches.length && <p className="empty">첫 경기를 기록해 보세요!</p>}
+        : !matches.length && !planned.length && !waiting.length && <p className="empty">첫 경기를 기록해 보세요!</p>}
 
+      {planned.length > 0 && (
+        <>
+          <h3 className="list-title">📅 예정된 경기</h3>
+          <ul className="todo-list">
+            {planned.map(schedule => (
+              <li key={schedule.id} className="locked">
+                <span className="todo-title">
+                  <span className="badge accent">{dDayLabel(daysUntil(schedule.date))}</span>
+                  <span>
+                    <span className="hint">{MatchType.create(schedule.type).label} · </span>
+                    {scheduleText(schedule)}
+                    {schedule.place && <span className="hint"> · {schedule.place}</span>}
+                  </span>
+                </span>
+                <span className="hint">경기 후 기록</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {waiting.length > 0 && (
+        <>
+          <h3 className="list-title">⏱ 결과 입력 대기</h3>
+          <ul className="todo-list">
+            {waiting.map(schedule => (
+              <li key={schedule.id}>
+                <span className="todo-title">
+                  <span className="badge accent">{dDayLabel(daysUntil(schedule.date))}</span>
+                  <span>
+                    <span className="hint">{MatchType.create(schedule.type).label} · </span>
+                    {scheduleText(schedule)}
+                  </span>
+                </span>
+                <button className="primary" disabled={busy} onClick={() => fromSchedule(schedule)}
+                  aria-label={`${schedule.date} ${schedule.opponent} 경기 결과 입력`}>결과 입력</button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {matches.length > 0 && <h3 className="list-title">경기 기록</h3>}
       <ul className="todo-list">
         {matches.map(match => (
           <li key={match.id}>
