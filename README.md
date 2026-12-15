@@ -64,7 +64,7 @@ cp .env.example .env.local
 | 명령 | 하는 일 |
 |---|---|
 | `npm run dev` | 개발 서버 실행 (http://127.0.0.1:5173) |
-| `npm test` | 핵심 규칙 테스트 39개 실행 |
+| `npm test` | 핵심 규칙 테스트 46개 실행 |
 | `npm run build` | 배포용 파일을 `dist`에 생성 |
 
 ## Firebase 설정
