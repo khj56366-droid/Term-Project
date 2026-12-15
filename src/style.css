@@ -467,6 +467,10 @@ button.chip:not(:disabled):not(.active):hover {
   background: var(--surface-hover);
 }
 
+.sort-chips {
+  margin: 20px 0 0;
+}
+
 .season-title {
   display: flex;
   flex-wrap: wrap;

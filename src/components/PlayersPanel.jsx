@@ -46,10 +46,10 @@ export default function PlayersPanel({ uid, onBack }) {
       {loading ? <p role="status" className="empty">선수 목록을 불러오는 중…</p>
         : !players.length && <p className="empty">첫 선수를 추가!</p>}
       {players.length > 0 && (
-        <div className="add-form" role="group" aria-label="정렬 기준">
+        <div className="chips sort-chips" role="group" aria-label="정렬 기준">
           {RANKINGS.map(item => (
             <button key={item.id} type="button" aria-pressed={item.id === rankingId}
-              className={item.id === rankingId ? 'primary' : 'quiet'}
+              className={item.id === rankingId ? 'chip active' : 'chip'}
               onClick={() => setRankingId(item.id)}>{item.label} 순</button>
           ))}
         </div>
