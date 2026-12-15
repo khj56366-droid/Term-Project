@@ -449,7 +449,7 @@ footer {
   margin-bottom: 10px;
 }
 
-.add-form .primary, .edit-form button {
+.add-form button, .edit-form button {
   white-space: nowrap;
 }
 
