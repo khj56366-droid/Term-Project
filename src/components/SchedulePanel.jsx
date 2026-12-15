@@ -3,6 +3,9 @@ import { useSchedules, daysUntil, dDayLabel } from '../useSchedules'
 import { todayString } from '../domain/validation'
 import { MATCH_TYPES, MatchType } from '../domain/matchTypes'
 
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
+const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'))
+
 const emptyForm = () => ({ type: MatchType.DEFAULT, date: todayString(), time: '', opponent: '', place: '' })
 
 function ScheduleItem({ schedule, busy, onRemove }) {
@@ -26,6 +29,8 @@ function ScheduleItem({ schedule, busy, onRemove }) {
 export default function SchedulePanel({ uid, onBack }) {
   const { schedules, upcoming, past, loading, busy, message, addSchedule, removeSchedule } = useSchedules(uid)
   const [form, setForm] = useState(emptyForm)
+
+  const [hour = '', minute = ''] = form.time ? form.time.split(':') : []
 
   function change(field, value) {
     setForm(previous => ({ ...previous, [field]: value }))
@@ -59,9 +64,18 @@ export default function SchedulePanel({ uid, onBack }) {
           <label className="sr-only" htmlFor="schedule-date">경기 날짜</label>
           <input id="schedule-date" type="date" value={form.date} min={todayString()} required disabled={busy}
             onChange={event => change('date', event.target.value)} />
-          <label className="sr-only" htmlFor="schedule-time">경기 시간</label>
-          <input id="schedule-time" type="time" value={form.time} disabled={busy}
-            onChange={event => change('time', event.target.value)} />
+          <label className="sr-only" htmlFor="schedule-hour">경기 시각(시)</label>
+          <select id="schedule-hour" value={hour} disabled={busy}
+            onChange={event => change('time', event.target.value ? `${event.target.value}:${minute || '00'}` : '')}>
+            <option value="">시간 미정</option>
+            {HOURS.map(item => <option key={item} value={item}>{item}시</option>)}
+          </select>
+          <label className="sr-only" htmlFor="schedule-minute">경기 시각(분)</label>
+          <select id="schedule-minute" value={minute} disabled={busy || !hour}
+            onChange={event => change('time', `${hour}:${event.target.value}`)}>
+            {!hour && <option value="">분</option>}
+            {MINUTES.map(item => <option key={item} value={item}>{item}분</option>)}
+          </select>
         </div>
         <div className="add-form">
           <label className="sr-only" htmlFor="schedule-opponent">상대 팀</label>
