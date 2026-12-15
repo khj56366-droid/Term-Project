@@ -5,6 +5,7 @@ import { useSchedules, daysUntil, dDayLabel } from '../useSchedules'
 import { useGoals } from '../useGoals'
 import { teamSummary } from '../stats'
 import { MATCH_TYPES } from '../domain/matchTypes'
+import MenuIcon from './MenuIcon.jsx'
 
 export default function HomePanel({ user, onOpen }) {
   const name = user.email ? user.email.split('@')[0] : '선수'
@@ -78,11 +79,11 @@ export default function HomePanel({ user, onOpen }) {
         {cards.map(card => (
           <button key={card.id} className="video-card" onClick={() => onOpen?.(card.id)}>
             <span className={`thumb thumb-${card.id}`} aria-hidden="true">
-              {card.icon}
+              <MenuIcon id={card.id} emoji={card.icon} large />
               <span className="thumb-badge">{card.badge}</span>
             </span>
             <span className="video-meta">
-              <span className="avatar" aria-hidden="true">{card.icon}</span>
+              <span className="avatar" aria-hidden="true"><MenuIcon id={card.id} emoji={card.icon} /></span>
               <span>
                 <span className="card-title">{card.title}</span>
                 <span className="card-sub">{card.meta}</span>
