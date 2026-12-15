@@ -253,8 +253,24 @@ progress {
 }
 
 .rail-item span:first-child {
-  font-size: 22px;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 26px;
   line-height: 1;
+}
+
+.menu-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.avatar .menu-image {
+  padding: 4px;
 }
 
 .rail-item:hover {
@@ -610,10 +626,36 @@ button.chip:not(:disabled):not(.active):hover {
   border-radius: 0;
 }
 
-.thumb-team { background: linear-gradient(135deg, #ff5f6d, #c31432); }
-.thumb-players { background: linear-gradient(135deg, #4776e6, #8e54e9); }
 .thumb-schedule { background: linear-gradient(135deg, #11998e, #38ef7d); }
-.thumb-goals { background: linear-gradient(135deg, #f7971e, #ffd200); }
+
+.thumb-team {
+  background: radial-gradient(circle at 50% 45%, #d8392b, #8c1a12 60%, #4d0b08);
+}
+
+.thumb-players {
+  background:
+    radial-gradient(ellipse 20% 5% at 50% 91%, #000000b3, transparent),
+    radial-gradient(circle at 50% 45%, #6b727d, #343941 55%, #17191d);
+}
+
+.thumb-goals {
+  background:
+    radial-gradient(ellipse 45% 75% at 50% 45%, #4f7dff99, transparent),
+    linear-gradient(160deg, #0a1238, #16246b 55%, #070c26);
+}
+
+.thumb-team::after, .thumb-players::after, .thumb-goals::after {
+  display: none;
+}
+
+.thumb-front {
+  position: absolute;
+  inset: 6% 0;
+  width: 100%;
+  height: 88%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px #00000066);
+}
 
 .thumb-badge {
   position: absolute;
@@ -636,6 +678,8 @@ button.chip:not(:disabled):not(.active):hover {
 .video-meta .avatar {
   width: 36px;
   height: 36px;
+  grid-template: 100% / 100%;
+  overflow: hidden;
   background: var(--surface);
   font-size: 18px;
 }

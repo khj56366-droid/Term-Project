@@ -11,6 +11,7 @@ import SchedulePanel from './components/SchedulePanel.jsx'
 import GoalsPanel from './components/GoalsPanel.jsx'
 import PasswordPanel from './components/PasswordPanel.jsx'
 import ProfileMenu from './components/ProfileMenu.jsx'
+import MenuIcon from './components/MenuIcon.jsx'
 
 const pages = [
   { id: 'home', icon: '🏠', label: '홈' },
@@ -106,7 +107,7 @@ export default function App() {
             {pages.map(item => (
               <button key={item.id} className="rail-item" onClick={() => setPage(item.id)}
                 aria-current={page === item.id ? 'page' : undefined}>
-                <span aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+                <span aria-hidden="true"><MenuIcon id={item.id} emoji={item.icon} /></span><span>{item.label}</span>
               </button>
             ))}
           </nav>
