@@ -18,6 +18,11 @@ const pages = [
   { id: 'goals', icon: '🎯', label: '목표' },
 ]
 
+function pageFromHash() {
+  const id = window.location.hash.slice(1)
+  return pages.some(item => item.id === id) ? id : 'home'
+}
+
 function firstTheme() {
   const saved = localStorage.getItem('theme')
   if (saved === 'light' || saved === 'dark') return saved
@@ -28,8 +33,24 @@ export default function App() {
   const { user, ready, message } = useAuth()
   const [leaving, setLeaving] = useState(false)
   const [sessionError, setSessionError] = useState('')
-  const [page, setPage] = useState('home')
+  const [page, setCurrentPage] = useState(pageFromHash)
   const [theme, setTheme] = useState(firstTheme)
+
+  // 1. 뒤로가기, 앞으로가기
+  useEffect(() => {
+    const onBackForward = () => setCurrentPage(pageFromHash())
+    window.addEventListener('popstate', onBackForward)
+    return () => window.removeEventListener('popstate', onBackForward)
+  }, [])
+
+  // 2. 화면 이동을 브라우저 기록에 남기기
+  function setPage(id) {
+    if (id === page) return
+    const { pathname, search } = window.location
+    window.history.pushState(null, '', id === 'home' ? pathname + search : `#${id}`)
+    setCurrentPage(id)
+    window.scrollTo(0, 0)
+  }
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -40,7 +61,11 @@ export default function App() {
     if (leaving) return
     setLeaving(true)
     setSessionError('')
-    try { await signOut(auth); setPage('home') } // 로그아웃하면 처음 로그인화면으로 돌아가기
+    try {
+      await signOut(auth)
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+      setCurrentPage('home')
+    }
     catch (error) { setSessionError(errorMessage(error)) }
     finally { setLeaving(false) }
   }
