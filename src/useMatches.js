@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { addDoc, collection, deleteDoc, doc, onSnapshot,
-  orderBy, query, serverTimestamp } from 'firebase/firestore'
+  orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from './firebase'
 import { errorMessage } from './errors'
 import { matchAdapter } from './data/adapters'
@@ -38,6 +38,7 @@ function matchesStore(uid) {
 function matchesRepository(uid) {
   const base = new CollectionRepository({
     add: data => addDoc(collection(db, 'users', uid, 'matches'), data),
+    update: (id, data) => updateDoc(doc(db, 'users', uid, 'matches', id), data),
     remove: id => deleteDoc(doc(db, 'users', uid, 'matches', id)),
   })
   return new FriendlyErrorRepository(
@@ -70,9 +71,13 @@ export function useMatches(uid) {
     return run(() => matchesRepository(uid).add(buildMatch(input)))
   }
 
+  function updateMatch(id, input) {
+    return run(() => matchesRepository(uid).update(id, buildMatch(input)))
+  }
+
   function removeMatch(match) {
     return run(() => matchesRepository(uid).remove(match.id))
   }
 
-  return { matches, loading, busy, message, addMatch, removeMatch }
+  return { matches, loading, busy, message, addMatch, updateMatch, removeMatch }
 }

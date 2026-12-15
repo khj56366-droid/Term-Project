@@ -19,10 +19,11 @@ function resultOf(match) {
 }
 
 export default function MatchesPanel({ uid, onBack }) {
-  const { matches, loading, busy, message, addMatch, removeMatch } = useMatches(uid)
+  const { matches, loading, busy, message, addMatch, updateMatch, removeMatch } = useMatches(uid)
   const { players } = usePlayers(uid)
   const { upcoming, past } = useSchedules(uid)
   const [form, setForm] = useState(emptyForm)
+  const [editingId, setEditingId] = useState(null)
 
   const matchType = MatchType.create(form.type)
   const scorersFull = form.scorers.length >= matchType.maxScorers
@@ -36,8 +37,30 @@ export default function MatchesPanel({ uid, onBack }) {
   const scheduleText = schedule => `${schedule.date}${schedule.time ? ` ${schedule.time}` : ''} vs ${schedule.opponent}`
 
   function fromSchedule(schedule) {
-    setForm(previous => ({ ...previous, type: schedule.type, date: schedule.date, opponent: schedule.opponent }))
+    const base = editingId ? emptyForm() : form
+    setEditingId(null)
+    setForm({ ...base, type: schedule.type, date: schedule.date, opponent: schedule.opponent })
     document.getElementById('our-score')?.focus()
+  }
+
+  function startEdit(match) {
+    setEditingId(match.id)
+    setForm({
+      type: match.type,
+      date: match.date,
+      opponent: match.opponent,
+      ourScore: String(match.ourScore),
+      theirScore: String(match.theirScore),
+      scorers: match.scorers.map(item => ({
+        playerId: item.playerId, goals: String(item.goals), assists: String(item.assists),
+      })),
+    })
+    document.getElementById('our-score')?.focus()
+  }
+
+  function resetForm() {
+    setEditingId(null)
+    setForm(emptyForm())
   }
 
   function change(field, value) {
@@ -58,11 +81,13 @@ export default function MatchesPanel({ uid, onBack }) {
 
   async function submit(event) {
     event.preventDefault()
-    if (await addMatch(form)) setForm(emptyForm()) // 저장 실패 시 입력 유지
+    const saved = editingId ? await updateMatch(editingId, form) : await addMatch(form)
+    if (saved) resetForm() // 저장 실패 시 입력 유지
   }
 
   async function remove(match) {
-    if (window.confirm(`${match.date} vs ${match.opponent} 경기를 삭제할까요?`)) await removeMatch(match)
+    if (!window.confirm(`${match.date} vs ${match.opponent} 경기를 삭제할까요?`)) return
+    if (await removeMatch(match) && match.id === editingId) resetForm()
   }
 
   return (
@@ -71,6 +96,7 @@ export default function MatchesPanel({ uid, onBack }) {
       <div className="section-heading"><h2>팀 기록</h2><span>기록한 경기 {matches.length}개</span></div>
 
       <form onSubmit={submit}>
+        {editingId && <p className="notice" role="status">✏️ 경기 기록을 수정하고 있어요.</p>}
         <div className="add-form">
           <label className="sr-only" htmlFor="match-type">경기 유형</label>
           <select id="match-type" value={form.type} disabled={busy}
@@ -102,6 +128,8 @@ export default function MatchesPanel({ uid, onBack }) {
             <select aria-label="득점 선수" value={item.playerId} disabled={busy}
               onChange={event => changeScorer(index, 'playerId', event.target.value)}>
               <option value="">선수 선택</option>
+              {item.playerId && !players.some(player => player.id === item.playerId)
+                && <option value={item.playerId}>삭제된 선수</option>}
               {players.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}
             </select>
             <input type="number" min="0" max="99" aria-label="골" placeholder="골" value={item.goals} disabled={busy}
@@ -115,7 +143,8 @@ export default function MatchesPanel({ uid, onBack }) {
         <button type="button" className="quiet" disabled={busy || !players.length || scorersFull} onClick={addScorer}>+ 득점 선수 추가</button>
         {scorersFull && <p className="hint">{matchType.label}은 선수를 최대 {matchType.maxScorers}명까지 기록할 수 있어요.</p>}
         {!players.length && <p className="hint">득점 선수를 기록하려면 먼저 선수 기록에서 선수를 등록하세요.</p>}
-        <button className="primary wide" disabled={busy}>{busy ? '저장 중…' : '경기 저장'}</button>
+        <button className="primary wide" disabled={busy}>{busy ? '저장 중…' : editingId ? '수정 저장' : '경기 저장'}</button>
+        {editingId && <button type="button" className="quiet wide" disabled={busy} onClick={resetForm}>수정 취소</button>}
       </form>
 
       {message && <p className="error" role="alert">{message}</p>}
@@ -179,6 +208,8 @@ export default function MatchesPanel({ uid, onBack }) {
                 )}
               </span>
             </span>
+            <button className="quiet" disabled={busy} onClick={() => startEdit(match)}
+              aria-label={`${match.date} ${match.opponent} 경기 수정`}>수정</button>
             <button className="quiet danger" disabled={busy} onClick={() => remove(match)}
               aria-label={`${match.date} ${match.opponent} 경기 삭제`}>삭제</button>
           </li>
