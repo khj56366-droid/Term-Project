@@ -9,6 +9,8 @@ import PlayersPanel from './components/PlayersPanel.jsx'
 import MatchesPanel from './components/MatchesPanel.jsx'
 import SchedulePanel from './components/SchedulePanel.jsx'
 import GoalsPanel from './components/GoalsPanel.jsx'
+import PasswordPanel from './components/PasswordPanel.jsx'
+import ProfileMenu from './components/ProfileMenu.jsx'
 
 const pages = [
   { id: 'home', icon: '🏠', label: '홈' },
@@ -20,7 +22,7 @@ const pages = [
 
 function pageFromHash() {
   const id = window.location.hash.slice(1)
-  return pages.some(item => item.id === id) ? id : 'home'
+  return id === 'password' || pages.some(item => item.id === id) ? id : 'home'
 }
 
 function firstTheme() {
@@ -78,6 +80,7 @@ export default function App() {
     if (page === 'team') return <MatchesPanel key={user.uid} uid={user.uid} onBack={goHome} />
     if (page === 'schedule') return <SchedulePanel key={user.uid} uid={user.uid} onBack={goHome} />
     if (page === 'goals') return <GoalsPanel key={user.uid} uid={user.uid} onBack={goHome} />
+    if (page === 'password') return <PasswordPanel key={user.uid} user={user} />
     return <HomePanel key={user.uid} user={user} onOpen={setPage} />
   }
 
@@ -91,11 +94,8 @@ export default function App() {
           <button className="icon-button" onClick={() => setTheme(isDark ? 'light' : 'dark')}
             aria-label={isDark ? '라이트 모드로 바꾸기' : '다크 모드로 바꾸기'}>{isDark ? '☀️' : '🌙'}</button>
           {user && (
-            <div className="account">
-              <span className="account-email">{user.email}</span>
-              <span className="avatar" aria-hidden="true">{(user.email ?? '?')[0].toUpperCase()}</span>
-              <button className="quiet" disabled={leaving} onClick={logout}>로그아웃</button>
-            </div>
+            <ProfileMenu email={user.email} leaving={leaving}
+              onPassword={() => setPage('password')} onLogout={logout} />
           )}
         </div>
       </header>
