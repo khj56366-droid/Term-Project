@@ -23,8 +23,13 @@ export default function PlayersPanel({ uid, onBack }) {
       // 저장 실패 시 입력유지
   }
 
+  // 기록이 남은 선수를 지우면 경기 기록에 '삭제된 선수'로 보이므로 미리 알려줌
   async function remove(player) {
-    if (window.confirm(`${player.name} 정말 선수를 삭제하시겠습니까?`)) await removePlayer(player)
+    const warning = player.matches
+      ? `\n${player.name} 선수는 ${player.matches}경기에 기록(${player.goals}골 ${player.assists}도움)이 있어요.`
+        + '\n삭제하면 경기 기록에는 \'삭제된 선수\'로 표시됩니다.'
+      : ''
+    if (window.confirm(`${player.name} 선수를 삭제할까요?${warning}`)) await removePlayer(player)
   }
 
   return (
