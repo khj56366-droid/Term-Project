@@ -1,23 +1,15 @@
 import { useRef, useState } from 'react'
 import { addDoc, collection, deleteDoc, doc, onSnapshot,
-  orderBy, query, serverTimestamp } from 'firebase/firestore'
+  orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from './firebase'
 import { errorMessage } from './errors'
 import { playerAdapter } from './data/adapters'
+import { validatePlayer } from './domain/players'
 import { getStore, useStore } from './data/store'
 import { CollectionRepository, AdaptingRepository, FriendlyErrorRepository,
   ValidatingRepository } from './data/repository'
 
-export const POSITIONS = [
-  { id: 'GK', label: '골키퍼' },
-  { id: 'DF', label: '수비수' },
-  { id: 'MF', label: '미드필더' },
-  { id: 'FW', label: '공격수' },
-]
-
-export function positionLabel(id) {
-  return POSITIONS.find(item => item.id === id)?.label ?? id
-}
+export { POSITIONS, positionLabel } from './domain/players'
 
 function playersStore(uid) {
   return getStore(`users/${uid}/players`, (onData, onError) => {
@@ -26,22 +18,17 @@ function playersStore(uid) {
   })
 }
 
-export function validatePlayer(player) {
-  if (!player.name || player.name.length > 10) return '선수 이름은 공백 제외 1~10자로 입력'
-  if (!POSITIONS.some(item => item.id === player.position)) return '포지션을 선택하세요.'
-  return null
-}
-
 // [패턴: Decorator] 오류 문구 → 검사 → 모양 바꾸기 → 저장 순서로 감쌈
-function playersRepository(uid) {
+function playersRepository(uid, existing = []) {
   const base = new CollectionRepository({
     add: data => addDoc(collection(db, 'users', uid, 'players'), data),
+    update: (id, data) => updateDoc(doc(db, 'users', uid, 'players', id), data),
     remove: id => deleteDoc(doc(db, 'users', uid, 'players', id)),
   })
   return new FriendlyErrorRepository(
     new ValidatingRepository(
       new AdaptingRepository(base, playerAdapter, serverTimestamp),
-      validatePlayer,
+      player => validatePlayer(player, existing),
     ),
     errorMessage,
   )
@@ -67,12 +54,19 @@ export function usePlayers(uid) {
 
   function addPlayer(input) {
     const player = { name: input.name.trim(), position: input.position }
-    return run(() => playersRepository(uid).add(player))
+    return run(() => playersRepository(uid, players).add(player))
+  }
+
+  // 수정할 때는 자기 자신을 빼고 이름 중복을 검사함
+  function updatePlayer(player, input) {
+    const others = players.filter(item => item.id !== player.id)
+    const next = { name: input.name.trim(), position: input.position }
+    return run(() => playersRepository(uid, others).update(player.id, next))
   }
 
   function removePlayer(player) {
     return run(() => playersRepository(uid).remove(player.id))
   }
 
-  return { players, loading, busy, message, addPlayer, removePlayer }
+  return { players, loading, busy, message, addPlayer, updatePlayer, removePlayer }
 }

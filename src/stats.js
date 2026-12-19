@@ -41,24 +41,30 @@ export class StatsVisitor {
 }
 
 export class TeamSummaryVisitor extends StatsVisitor {
-  summary = { played: 0, wins: 0, draws: 0, losses: 0, goals: 0, assists: 0 }
+  summary = { played: 0, wins: 0, draws: 0, losses: 0, goals: 0, conceded: 0, assists: 0 }
 
   visitMatch(match) {
     const result = matchResult(match)
     this.summary.played += 1
+    // 팀 득점은 우리 팀 점수로 셉니다. 득점 선수를 다 적지 않았거나 자책골이 있어도 맞게 나옵니다.
+    this.summary.goals += match.ourScore
+    this.summary.conceded += match.theirScore
     if (result === 'W') this.summary.wins += 1
     else if (result === 'D') this.summary.draws += 1
     else this.summary.losses += 1
   }
 
   visitScorer(scorer) {
-    this.summary.goals += scorer.goals
     this.summary.assists += scorer.assists
   }
 
   result() {
-    const { played, wins } = this.summary
-    return { ...this.summary, winRate: played ? Math.round((wins / played) * 100) : null }
+    const { played, wins, goals, conceded } = this.summary
+    return {
+      ...this.summary,
+      goalDiff: goals - conceded,
+      winRate: played ? Math.round((wins / played) * 100) : null,
+    }
   }
 }
 
@@ -89,4 +95,12 @@ export function teamSummary(matches) {
 
 export function playerStats(matches) {
   return visitMatches(matches, new PlayerStatsVisitor())
+}
+
+// 최근 경기 흐름: 날짜가 늦은 경기부터 count개의 결과('W'/'D'/'L')를 돌려줍니다.
+export function recentForm(matches, count = 5) {
+  return [...matches]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, count)
+    .map(matchResult)
 }

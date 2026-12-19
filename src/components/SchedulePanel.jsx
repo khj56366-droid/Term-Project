@@ -8,7 +8,7 @@ const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '
 
 const emptyForm = () => ({ type: MatchType.DEFAULT, date: todayString(), time: '', opponent: '', place: '' })
 
-function ScheduleItem({ schedule, busy, onRemove }) {
+function ScheduleItem({ schedule, busy, onEdit, onRemove }) {
   return (
     <li>
       <span className="todo-title">
@@ -20,6 +20,10 @@ function ScheduleItem({ schedule, busy, onRemove }) {
           </span>
         </span>
       </span>
+      {onEdit && (
+        <button className="quiet" disabled={busy} onClick={() => onEdit(schedule)}
+          aria-label={`${schedule.date} ${schedule.opponent} 일정 수정`}>수정</button>
+      )}
       <button className="quiet danger" disabled={busy} onClick={() => onRemove(schedule)}
         aria-label={`${schedule.date} ${schedule.opponent} 일정 삭제`}>삭제</button>
     </li>
@@ -27,8 +31,9 @@ function ScheduleItem({ schedule, busy, onRemove }) {
 }
 
 export default function SchedulePanel({ uid, onBack }) {
-  const { schedules, upcoming, past, loading, busy, message, addSchedule, removeSchedule } = useSchedules(uid)
+  const { schedules, upcoming, past, loading, busy, message, addSchedule, updateSchedule, removeSchedule } = useSchedules(uid)
   const [form, setForm] = useState(emptyForm)
+  const [editingId, setEditingId] = useState(null)
 
   const [hour = '', minute = ''] = form.time ? form.time.split(':') : []
 
@@ -36,13 +41,29 @@ export default function SchedulePanel({ uid, onBack }) {
     setForm(previous => ({ ...previous, [field]: value }))
   }
 
+  function resetForm() {
+    setEditingId(null)
+    setForm(emptyForm())
+  }
+
+  // 위쪽 입력 폼을 그대로 수정 폼으로 사용
+  function startEdit(schedule) {
+    setEditingId(schedule.id)
+    setForm({ type: schedule.type, date: schedule.date, time: schedule.time,
+      opponent: schedule.opponent, place: schedule.place })
+    window.scrollTo(0, 0)
+    document.getElementById('schedule-opponent')?.focus()
+  }
+
   async function submit(event) {
     event.preventDefault()
-    if (await addSchedule(form)) setForm(emptyForm()) // 저장 실패 시 입력 유지
+    const saved = editingId ? await updateSchedule(editingId, form) : await addSchedule(form)
+    if (saved) resetForm() // 저장 실패 시 입력 유지
   }
 
   async function remove(schedule) {
-    if (window.confirm(`${schedule.date} vs ${schedule.opponent} 일정을 삭제할까요?`)) await removeSchedule(schedule)
+    if (!window.confirm(`${schedule.date} vs ${schedule.opponent} 일정을 삭제할까요?`)) return
+    if (await removeSchedule(schedule) && schedule.id === editingId) resetForm()
   }
 
   return (
@@ -51,6 +72,7 @@ export default function SchedulePanel({ uid, onBack }) {
       <div className="section-heading"><h2>경기 일정</h2><span>다가오는 일정 {upcoming.length}개</span></div>
 
       <form onSubmit={submit}>
+        {editingId && <p className="notice" role="status">✏️ 경기 일정을 수정하고 있어요.</p>}
         <div className="add-form">
           <label className="sr-only" htmlFor="schedule-type">경기 유형</label>
           <select id="schedule-type" value={form.type} disabled={busy}
@@ -85,7 +107,8 @@ export default function SchedulePanel({ uid, onBack }) {
           <input id="schedule-place" value={form.place} placeholder="장소 (선택)" maxLength={30} disabled={busy}
             onChange={event => change('place', event.target.value)} />
         </div>
-        <button className="primary wide" disabled={busy}>{busy ? '저장 중…' : '일정 저장'}</button>
+        <button className="primary wide" disabled={busy}>{busy ? '저장 중…' : editingId ? '수정 저장' : '일정 저장'}</button>
+        {editingId && <button type="button" className="quiet wide" disabled={busy} onClick={resetForm}>수정 취소</button>}
       </form>
 
       {message && <p className="error" role="alert">{message}</p>}
@@ -97,7 +120,7 @@ export default function SchedulePanel({ uid, onBack }) {
           <div className="section-heading"><h3>다가오는 일정</h3></div>
           <ul className="todo-list">
             {upcoming.map(schedule => (
-              <ScheduleItem key={schedule.id} schedule={schedule} busy={busy} onRemove={remove} />
+              <ScheduleItem key={schedule.id} schedule={schedule} busy={busy} onEdit={startEdit} onRemove={remove} />
             ))}
           </ul>
         </>

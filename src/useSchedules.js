@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { addDoc, collection, deleteDoc, doc, onSnapshot,
-  orderBy, query, serverTimestamp } from 'firebase/firestore'
+  orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from './firebase'
 import { errorMessage } from './errors'
 import { scheduleAdapter } from './data/adapters'
@@ -12,6 +12,17 @@ import { CollectionRepository, AdaptingRepository, FriendlyErrorRepository,
 export { daysUntil, dDayLabel } from './domain/progress'
 
 const byDateTime = (a, b) => (a.date + a.time).localeCompare(b.date + b.time)
+
+// 화면 입력값을 저장할 모양으로 정리
+function buildSchedule(input) {
+  return {
+    type: input.type,
+    date: input.date,
+    time: input.time,
+    opponent: input.opponent.trim(),
+    place: input.place.trim(),
+  }
+}
 
 // [패턴: Observer]
 function schedulesStore(uid) {
@@ -25,6 +36,7 @@ function schedulesStore(uid) {
 function schedulesRepository(uid) {
   const base = new CollectionRepository({
     add: data => addDoc(collection(db, 'users', uid, 'schedules'), data),
+    update: (id, data) => updateDoc(doc(db, 'users', uid, 'schedules', id), data),
     remove: id => deleteDoc(doc(db, 'users', uid, 'schedules', id)),
   })
   return new FriendlyErrorRepository(
@@ -59,18 +71,17 @@ export function useSchedules(uid) {
   }
 
   function addSchedule(input) {
-    return run(() => schedulesRepository(uid).add({
-      type: input.type,
-      date: input.date,
-      time: input.time,
-      opponent: input.opponent.trim(),
-      place: input.place.trim(),
-    }))
+    return run(() => schedulesRepository(uid).add(buildSchedule(input)))
+  }
+
+  // 날짜를 옮기는 일정도 오늘 이후로만 바꿀 수 있음 (validateSchedule 그대로 사용)
+  function updateSchedule(id, input) {
+    return run(() => schedulesRepository(uid).update(id, buildSchedule(input)))
   }
 
   function removeSchedule(schedule) {
     return run(() => schedulesRepository(uid).remove(schedule.id))
   }
 
-  return { schedules, upcoming, past, loading, busy, message, addSchedule, removeSchedule }
+  return { schedules, upcoming, past, loading, busy, message, addSchedule, updateSchedule, removeSchedule }
 }

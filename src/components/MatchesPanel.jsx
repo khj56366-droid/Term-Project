@@ -3,12 +3,9 @@ import { useMatches } from '../useMatches'
 import { usePlayers } from '../usePlayers'
 import { useSchedules, daysUntil, dDayLabel } from '../useSchedules'
 import { MATCH_TYPES, MatchType } from '../domain/matchTypes'
+import { todayString } from '../domain/validation'
 
-function today() {
-  const now = new Date()
-  const pad = value => String(value).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
+const today = () => todayString() // 검사 코드(DateRule)와 같은 오늘 날짜 계산을 사용
 
 const emptyForm = () => ({ type: MatchType.DEFAULT, date: today(), opponent: '', ourScore: '', theirScore: '', scorers: [] })
 
