@@ -29,6 +29,11 @@ describe('goalProgress: 시즌 목표 달성률', () => {
       { current: 0, percent: 0, done: false })
   })
 
+  test('목표 숫자가 0인 깨진 목표는 달성으로 표시하지 않는다', () => {
+    assert.deepEqual(goalProgress({ season: 2027, metric: 'wins', target: 0 }, matches),
+      { current: 0, percent: 0, done: false })
+  })
+
   test('달성률은 반올림한다', () => {
     assert.equal(goalProgress({ season: 2026, metric: 'played', target: 3 }, matches).percent, 67)
   })
