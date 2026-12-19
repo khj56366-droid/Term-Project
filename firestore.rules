@@ -12,7 +12,7 @@ service cloud.firestore {
         return data.keys().hasAll(['name', 'position', 'createdAt'])
           && data.keys().hasOnly(['name', 'position', 'createdAt'])
           && data.name is string
-          && data.name.size() > 0 && data.name.size() <= 20
+          && data.name.size() > 0 && data.name.size() <= 10
           && data.name.matches('.*[^ ].*')
           && data.position in ['GK', 'DF', 'MF', 'FW']
           && data.createdAt is timestamp;
@@ -36,7 +36,8 @@ service cloud.firestore {
           && data.opponent.size() > 0 && data.opponent.size() <= 20
           && data.ourScore is int && data.ourScore >= 0 && data.ourScore <= 99
           && data.theirScore is int && data.theirScore >= 0 && data.theirScore <= 99
-          && data.scorers is list && data.scorers.size() <= 30
+          && data.scorers is list
+          && data.scorers.size() <= (data.get('type', 'eleven') == 'futsal' ? 12 : 18)
           && data.createdAt is timestamp;
       }
       allow read, delete: if isOwner(uid);
@@ -55,7 +56,7 @@ service cloud.firestore {
           && data.date is string
           && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && data.time is string
-          && (data.time == '' || data.time.matches('^[0-2][0-9]:[0-5][0-9]$'))
+          && (data.time == '' || data.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'))
           && data.opponent is string
           && data.opponent.size() > 0 && data.opponent.size() <= 20
           && data.place is string && data.place.size() <= 30
