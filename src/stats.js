@@ -46,13 +46,14 @@ export class TeamSummaryVisitor extends StatsVisitor {
   visitMatch(match) {
     const result = matchResult(match)
     this.summary.played += 1
+    // 팀 득점은 우리 팀 점수로 셉니다. 득점 선수를 다 적지 않았거나 자책골이 있어도 맞게 나옵니다.
+    this.summary.goals += match.ourScore
     if (result === 'W') this.summary.wins += 1
     else if (result === 'D') this.summary.draws += 1
     else this.summary.losses += 1
   }
 
   visitScorer(scorer) {
-    this.summary.goals += scorer.goals
     this.summary.assists += scorer.assists
   }
 

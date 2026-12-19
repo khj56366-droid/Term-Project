@@ -34,10 +34,17 @@ describe('teamSummary: 팀 통계 방문자', () => {
     })
   })
 
-  test('득점 선수 목록이 없는 옛 기록도 경기 수에는 들어간다', () => {
+  test('득점 선수 목록이 없는 옛 기록도 경기 수와 팀 득점에 들어간다', () => {
     const summary = teamSummary([{ date: '2026-10-01', ourScore: 1, theirScore: 0 }])
     assert.equal(summary.played, 1)
-    assert.equal(summary.goals, 0)
+    assert.equal(summary.goals, 1)
+  })
+
+  test('득점 선수를 일부만 적어도 팀 득점은 우리 팀 점수와 같다', () => {
+    const summary = teamSummary([{ date: '2026-10-08', ourScore: 3, theirScore: 2, scorers: [
+      { playerId: 'kim', goals: 1, assists: 0 },
+    ] }])
+    assert.equal(summary.goals, 3)
   })
 })
 
