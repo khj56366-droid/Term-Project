@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { addDoc, collection, deleteDoc, doc, onSnapshot,
-  orderBy, query, serverTimestamp } from 'firebase/firestore'
+  orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from './firebase'
 import { errorMessage } from './errors'
 import { playerAdapter } from './data/adapters'
@@ -22,6 +22,7 @@ function playersStore(uid) {
 function playersRepository(uid, existing = []) {
   const base = new CollectionRepository({
     add: data => addDoc(collection(db, 'users', uid, 'players'), data),
+    update: (id, data) => updateDoc(doc(db, 'users', uid, 'players', id), data),
     remove: id => deleteDoc(doc(db, 'users', uid, 'players', id)),
   })
   return new FriendlyErrorRepository(
@@ -56,9 +57,16 @@ export function usePlayers(uid) {
     return run(() => playersRepository(uid, players).add(player))
   }
 
+  // 수정할 때는 자기 자신을 빼고 이름 중복을 검사함
+  function updatePlayer(player, input) {
+    const others = players.filter(item => item.id !== player.id)
+    const next = { name: input.name.trim(), position: input.position }
+    return run(() => playersRepository(uid, others).update(player.id, next))
+  }
+
   function removePlayer(player) {
     return run(() => playersRepository(uid).remove(player.id))
   }
 
-  return { players, loading, busy, message, addPlayer, removePlayer }
+  return { players, loading, busy, message, addPlayer, updatePlayer, removePlayer }
 }

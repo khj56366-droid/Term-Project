@@ -5,11 +5,12 @@ import { playerStats } from '../stats'
 import { PlayerRanker, RANKINGS, findRanking } from '../domain/rankings'
 
 export default function PlayersPanel({ uid, onBack }) {
-  const { players, loading, busy, message, addPlayer, removePlayer } = usePlayers(uid)
+  const { players, loading, busy, message, addPlayer, updatePlayer, removePlayer } = usePlayers(uid)
   const [name, setName] = useState('')
   const [position, setPosition] = useState('FW')
   const { matches } = useMatches(uid)
   const [rankingId, setRankingId] = useState(RANKINGS[0].id)
+  const [editing, setEditing] = useState({ id: null, name: '', position: 'FW' })
   const ranking = findRanking(rankingId)
 
   const ranked = useMemo(
@@ -22,6 +23,21 @@ export default function PlayersPanel({ uid, onBack }) {
     if (await addPlayer({ name, position })) setName('') 
       // 저장 실패 시 입력유지
   }
+
+  function startEdit(player) {
+    setEditing({ id: player.id, name: player.name, position: player.position })
+  }
+
+  function cancelEdit() {
+    setEditing({ id: null, name: '', position: 'FW' })
+  }
+
+  async function saveEdit(event, player) {
+    event.preventDefault()
+    if (await updatePlayer(player, editing)) cancelEdit() // 저장 실패 시 입력 유지
+  }
+
+  const changeEdit = (field, value) => setEditing(previous => ({ ...previous, [field]: value }))
 
   // 기록이 남은 선수를 지우면 경기 기록에 '삭제된 선수'로 보이므로 미리 알려줌
   async function remove(player) {
@@ -62,16 +78,35 @@ export default function PlayersPanel({ uid, onBack }) {
       <ul className="todo-list">
         {ranked.map((player, index) => (
           <li key={player.id}>
-            <span className="todo-title">
-              <strong>{index + 1}</strong>
-              <span className="badge">{positionLabel(player.position)}</span>
-              <span>
-                {player.name}
-                <span className="hint"> · {player.matches}경기 {player.goals}골 {player.assists}도움</span>
-              </span>
-            </span>
-            <button className="quiet danger" disabled={busy} onClick={() => remove(player)}
-              aria-label={`${player.name} 삭제`}>삭제</button>
+            {editing.id === player.id ? (
+              <form className="edit-form" onSubmit={event => saveEdit(event, player)}>
+                <label className="sr-only" htmlFor={`edit-name-${player.id}`}>새 선수 이름</label>
+                <input id={`edit-name-${player.id}`} value={editing.name} maxLength={10} required disabled={busy}
+                  autoFocus onChange={event => changeEdit('name', event.target.value)} />
+                <label className="sr-only" htmlFor={`edit-position-${player.id}`}>새 포지션</label>
+                <select id={`edit-position-${player.id}`} value={editing.position} disabled={busy}
+                  onChange={event => changeEdit('position', event.target.value)}>
+                  {POSITIONS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+                </select>
+                <button className="primary" disabled={busy || !editing.name.trim()}>{busy ? '저장 중…' : '저장'}</button>
+                <button type="button" className="quiet" disabled={busy} onClick={cancelEdit}>취소</button>
+              </form>
+            ) : (
+              <>
+                <span className="todo-title">
+                  <strong>{index + 1}</strong>
+                  <span className="badge">{positionLabel(player.position)}</span>
+                  <span>
+                    {player.name}
+                    <span className="hint"> · {player.matches}경기 {player.goals}골 {player.assists}도움</span>
+                  </span>
+                </span>
+                <button className="quiet" disabled={busy} onClick={() => startEdit(player)}
+                  aria-label={`${player.name} 수정`}>수정</button>
+                <button className="quiet danger" disabled={busy} onClick={() => remove(player)}
+                  aria-label={`${player.name} 삭제`}>삭제</button>
+              </>
+            )}
           </li>
         ))}
       </ul>
