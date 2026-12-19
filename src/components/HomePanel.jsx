@@ -3,7 +3,7 @@ import { useMatches } from '../useMatches'
 import { usePlayers } from '../usePlayers'
 import { useSchedules, daysUntil, dDayLabel } from '../useSchedules'
 import { useGoals } from '../useGoals'
-import { teamSummary } from '../stats'
+import { teamSummary, recentForm } from '../stats'
 import { MATCH_TYPES } from '../domain/matchTypes'
 import MenuIcon from './MenuIcon.jsx'
 
@@ -16,10 +16,12 @@ export default function HomePanel({ user, onOpen }) {
   const [filter, setFilter] = useState('all')
   const shown = filter === 'all' ? matches : matches.filter(match => match.type === filter)
   const team = teamSummary(shown)
+  const form = recentForm(shown)
   const latest = shown[0]
   const next = upcoming[0]
   const doneGoals = goals.filter(goal => goal.done).length
 
+  const resultLabel = { W: '승', D: '무', L: '패' }
   const filters = [{ id: 'all', label: '전체' }, ...MATCH_TYPES.map(type => ({ id: type.id, label: type.label }))]
 
   const cards = [
@@ -68,6 +70,12 @@ export default function HomePanel({ user, onOpen }) {
           <div className="season-box" aria-label="승률">
             <span>승률 <strong>{team.winRate === null ? '-' : `${team.winRate}%`}</strong></span>
           </div>
+          {form.length > 0 && (
+            <div className="season-box form-box" aria-label={`최근 ${form.length}경기 ${form.map(r => resultLabel[r]).join(' ')}`}>
+              <span>최근</span>
+              {form.map((r, i) => <span key={i} className={`form-dot form-${r}`} aria-hidden="true">{resultLabel[r]}</span>)}
+            </div>
+          )}
         </div>
         <span className="hint">
           {loading ? '기록을 불러오는 중…'

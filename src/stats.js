@@ -96,3 +96,11 @@ export function teamSummary(matches) {
 export function playerStats(matches) {
   return visitMatches(matches, new PlayerStatsVisitor())
 }
+
+// 최근 경기 흐름: 날짜가 늦은 경기부터 count개의 결과('W'/'D'/'L')를 돌려줍니다.
+export function recentForm(matches, count = 5) {
+  return [...matches]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, count)
+    .map(matchResult)
+}

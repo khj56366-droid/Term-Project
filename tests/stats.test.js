@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { matchResult, teamSummary, playerStats, visitMatches, StatsVisitor } from '../src/stats.js'
+import { matchResult, teamSummary, playerStats, visitMatches, StatsVisitor, recentForm } from '../src/stats.js'
 
 const matches = [
   { date: '2026-11-01', ourScore: 3, theirScore: 1, scorers: [
@@ -79,5 +79,17 @@ describe('visitMatches: 새 방문자 추가', () => {
 
   test('result()를 구현하지 않은 방문자는 오류를 낸다', () => {
     assert.throws(() => visitMatches(matches, new StatsVisitor()), /result\(\)/)
+  })
+})
+
+describe('recentForm: 최근 경기 흐름', () => {
+  test('최근 경기부터 결과를 돌려준다 (입력 순서와 상관없이)', () => {
+    const shuffled = [matches[1], matches[2], matches[0]]
+    assert.deepEqual(recentForm(shuffled), ['L', 'D', 'W'])
+  })
+
+  test('개수를 넘는 경기는 자르고, 경기가 없으면 빈 배열이다', () => {
+    assert.deepEqual(recentForm(matches, 2), ['L', 'D'])
+    assert.deepEqual(recentForm([]), [])
   })
 })

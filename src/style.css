@@ -568,6 +568,35 @@ button.chip:not(:disabled):not(.active):hover {
   color: var(--accent);
 }
 
+/* 최근 5경기 흐름 (왼쪽이 가장 최근) */
+.form-box {
+  align-items: center;
+  gap: 6px;
+}
+
+.form-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.form-W {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.form-L {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
 .list-title {
   margin: 28px 0 0;
   font-size: 16px;
