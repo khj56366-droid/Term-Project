@@ -24,13 +24,13 @@ describe('matchResult', () => {
 describe('teamSummary: 팀 통계 방문자', () => {
   test('경기 수, 승무패, 골, 도움, 승률을 계산한다', () => {
     assert.deepEqual(teamSummary(matches), {
-      played: 3, wins: 1, draws: 1, losses: 1, goals: 4, assists: 2, winRate: 33,
+      played: 3, wins: 1, draws: 1, losses: 1, goals: 4, conceded: 4, goalDiff: 0, assists: 2, winRate: 33,
     })
   })
 
   test('경기가 없으면 모두 0이고 승률은 null이다', () => {
     assert.deepEqual(teamSummary([]), {
-      played: 0, wins: 0, draws: 0, losses: 0, goals: 0, assists: 0, winRate: null,
+      played: 0, wins: 0, draws: 0, losses: 0, goals: 0, conceded: 0, goalDiff: 0, assists: 0, winRate: null,
     })
   })
 
@@ -45,6 +45,15 @@ describe('teamSummary: 팀 통계 방문자', () => {
       { playerId: 'kim', goals: 1, assists: 0 },
     ] }])
     assert.equal(summary.goals, 3)
+  })
+
+  test('실점과 골득실을 계산한다', () => {
+    const summary = teamSummary([
+      { date: '2026-10-01', ourScore: 2, theirScore: 0 },
+      { date: '2026-10-08', ourScore: 1, theirScore: 4 },
+    ])
+    assert.equal(summary.conceded, 4)
+    assert.equal(summary.goalDiff, -1)
   })
 })
 

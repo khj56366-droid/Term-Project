@@ -60,7 +60,9 @@ export default function HomePanel({ user, onOpen }) {
             <span><strong>{team.losses}</strong>패</span>
           </div>
           <div className="season-box" aria-label="팀 득점">
-            <span><strong>{team.goals}</strong>골</span>
+            <span><strong>{team.goals}</strong>득점</span>
+            <span><strong>{team.conceded}</strong>실점</span>
+            <span>득실 <strong>{team.goalDiff > 0 ? `+${team.goalDiff}` : team.goalDiff}</strong></span>
             <span><strong>{team.assists}</strong>도움</span>
           </div>
           <div className="season-box" aria-label="승률">
